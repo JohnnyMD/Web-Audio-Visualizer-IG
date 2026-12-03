@@ -1,5 +1,4 @@
 dist/
 public/
-Common/
 package-lock.json
 *.md

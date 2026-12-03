@@ -1,0 +1,32 @@
+/* Standalone pages: help.html and alert.html */
+
+.page {
+  margin: 0;
+  padding: 0;
+  background-color: #fcfcfc;
+  color: #494949;
+  font-family: 'Droid Serif', 'PT Serif', serif;
+  font-size: 13px;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page h2,
+.page h4 {
+  font-size: 1.2em;
+}
+
+.page h2 {
+  margin-top: 2em;
+}
+
+.page a:link {
+  text-decoration: none;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.9);
+}
+
+.help-image {
+  max-width: 94vw;
+  max-height: 90vh;
+  box-shadow: 0 0 1.5vmin rgba(26, 84, 102, 1);
+}

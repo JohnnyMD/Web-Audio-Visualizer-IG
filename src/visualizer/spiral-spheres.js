@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+import stripesTextureUrl from '../assets/stripes-alpha.png';
+import { SPHERE, SPIRAL_SPHERES } from '../config.js';
+
+/**
+ * Two alpha-textured spheres at the poles of the main sphere, each with a
+ * point light inside. The texture offset and the lights bounce with the
+ * audio level.
+ */
+export class SpiralSpheres {
+  /**
+   * @param {THREE.Object3D} parent the main sphere
+   * @param {object} settings see settings.js
+   */
+  constructor(parent, settings) {
+    const { radius, widthSegments, heightSegments, lightDecay } = SPIRAL_SPHERES;
+
+    const alphaMap = new THREE.TextureLoader().load(stripesTextureUrl);
+    alphaMap.magFilter = THREE.NearestFilter;
+    alphaMap.wrapT = THREE.RepeatWrapping;
+    alphaMap.repeat.y = 1;
+
+    this.material = new THREE.MeshStandardMaterial({
+      side: settings.spiralSide,
+      color: 0x000000,
+      transparent: true,
+      alphaTest: 0.5,
+      alphaMap,
+    });
+
+    const geometry = new THREE.SphereGeometry(radius, widthSegments, heightSegments);
+    this.north = new THREE.Mesh(geometry, this.material);
+    // The clone shares geometry and material, so both spheres animate together.
+    this.south = this.north.clone();
+
+    parent.add(this.north);
+    parent.add(this.south);
+
+    this.south.position.y += SPHERE.radius;
+    this.north.position.y -= SPHERE.radius;
+    this.north.rotation.x = Math.PI;
+
+    this.northLight = new THREE.PointLight(settings.northLightColor, settings.northLightIntensity);
+    this.northLight.decay = lightDecay;
+    this.southLight = new THREE.PointLight(settings.southLightColor, settings.southLightIntensity);
+    this.southLight.decay = lightDecay;
+
+    // The lights live in their sphere's local frame (see update()).
+    this.north.add(this.northLight);
+    this.south.add(this.southLight);
+  }
+
+  /** @param {number} offset texture offset / light displacement for this frame */
+  update(offset) {
+    this.material.alphaMap.offset.y = offset;
+    this.northLight.position.y = this.north.position.y + offset;
+    this.southLight.position.y = this.south.position.y - offset;
+  }
+
+  applySettings(settings) {
+    this.northLight.color.set(settings.northLightColor);
+    this.southLight.color.set(settings.southLightColor);
+    this.northLight.intensity = settings.northLightIntensity;
+    this.southLight.intensity = settings.southLightIntensity;
+    this.material.side = settings.spiralSide;
+  }
+}

@@ -1,0 +1,114 @@
+/**
+ * Static configuration of the scene, the audio analysis and the player.
+ * Parameters that the user can tune at runtime live in `settings.js` instead.
+ */
+
+/** The main (invisible) sphere that carries the bars, the wave lines and the spiral spheres. */
+export const SPHERE = {
+  radius: 100,
+  widthSegments: 8,
+  heightSegments: 64,
+};
+
+/**
+ * Half-size of the empty cube around the origin where no particle is placed.
+ * It is also the initial camera distance and the default maximum zoom-out.
+ */
+export const NO_PARTICLE_SPACE = 0.7 * 540;
+
+export const CAMERA = {
+  fov: 65,
+  near: 0.1,
+  far: 10000,
+};
+
+/** Black exponential fog; only the particles are affected by it. */
+export const FOG = {
+  color: 0x000000,
+  density: 0.00075,
+};
+
+export const CONTROLS = {
+  zoomSpeed: 0.55,
+};
+
+/** The bars ("cubes") placed on every face of the main sphere. */
+export const BARS = {
+  size: 8,
+  /** Box dimensions at construction time, as multiples of `size`. */
+  dimensions: { x: 1.6, y: 0.5, z: 0.85 },
+  opacity: 0.74,
+  /** Each face centroid is pushed this far away from the origin on every axis (before / 3). */
+  centroidOffset: 5,
+  /** How much smaller the bars get near the poles of the sphere. */
+  poleShrink: 0.7,
+};
+
+/** The two alpha-textured spheres at the poles of the main sphere, each holding a point light. */
+export const SPIRAL_SPHERES = {
+  radius: 16,
+  widthSegments: 64,
+  heightSegments: 64,
+  lightDecay: 2,
+  /** Scales the time-domain average into the texture offset / light bounce. */
+  bounceSpeed: 0.23,
+};
+
+/** Spline lines drawing the time-domain waveform between the two poles. */
+export const WAVES = {
+  count: SPHERE.widthSegments + 3,
+  /** Use every `pickRate`-th time-domain sample as a spline control point. */
+  pickRate: 32,
+  /** Number of points sampled from the spline per time-domain sample. */
+  sampleRate: 0.04,
+};
+
+export const PARTICLES = {
+  count: 1600,
+  spaceRange: 1000,
+  systems: [
+    { color: 0xa31621, size: 3.05 }, // red
+    { color: 0x3cb371, size: 3.15 }, // green
+    { color: 0x235686, size: 3.55 }, // blue
+    { color: 0xfefefe, size: 2.7 }, // white
+    { color: 0xa31621, size: 2.05 }, // red
+    { color: 0x3cb371, size: 2.25 }, // green
+    { color: 0x235686, size: 2.65 }, // blue
+  ],
+};
+
+export const AUDIO = {
+  /**
+   * FFT size per channel: one frequency bin for each bar on the sphere.
+   * The analyser's fftSize is this value times the channel count.
+   */
+  fftSize: 2 * SPHERE.widthSegments * 2 * SPHERE.heightSegments,
+};
+
+/** Waveform strip of the player. */
+export const WAVESURFER = {
+  cursorColor: '#aaa',
+  cursorWidth: 1,
+  height: 30,
+  waveColor: '#588efb',
+  progressColor: '#f043a4',
+};
+
+/** Default playlist, served from `public/audio/`. */
+export const AUDIO_DIR = `${import.meta.env.BASE_URL}audio/`;
+
+export const DEFAULT_TRACKS = [
+  'Aloe Blacc - I Need a Dollar.mp3',
+  'Elvis Presley - Heartbreak Hotel.mp3',
+  "Gun N' Roses - Sweet Child O' Mine.mp3",
+  'Jeff Buckley - Hallelujah.mp3',
+  'Jhon Lennon - Imagine.mp3',
+  'Michael Jackson - Billie Jean.mp3',
+  'Pink Floyd - Another brick in the wall.mp3',
+  'Queen - Under Pressure.mp3',
+  'R.E.M. - Losing My Religion.mp3',
+  'Radiohead - Creep.mp3',
+  'The Animals - The House of the Rising Sun.mp3',
+  'The Eagles - Hotel California.mp3',
+  'The Police - Every Breath You Take.mp3',
+];
