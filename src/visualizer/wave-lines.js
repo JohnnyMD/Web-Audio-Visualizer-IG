@@ -1,3 +1,7 @@
+/**
+ * @fileoverview The wave lines that draw the time-domain waveform.
+ */
+
 import * as THREE from 'three';
 import { SPHERE, SPIRAL_SPHERES, WAVES } from '../config.js';
 
@@ -9,8 +13,8 @@ import { SPHERE, SPIRAL_SPHERES, WAVES } from '../config.js';
  */
 export class WaveLines {
   /**
-   * @param {number} sampleCount length of the time-domain array
-   * @param {THREE.Color|string|number} color
+   * @param {number} sampleCount The length of the time-domain array.
+   * @param {!THREE.Color|string|number} color The line color.
    */
   constructor(sampleCount, color) {
     this.sampleCount = sampleCount;
@@ -37,7 +41,13 @@ export class WaveLines {
     this.positions = new Float32Array(this.lines[0].geometry.attributes.position.array.length);
   }
 
-  /** Spline points for a waveform; `heightAt(i)` gives the height of sample `i`. */
+  /**
+   * Builds the points of one waveform line.
+   *
+   * @param {function(number): number} heightAt Returns the height of the
+   *     time-domain sample at the given index.
+   * @return {!Array<!THREE.Vector2>} The points sampled from the spline.
+   */
   #samplePoints(heightAt) {
     const { pickRate, sampleRate } = WAVES;
     const sampleCount = this.sampleCount;
@@ -54,7 +64,12 @@ export class WaveLines {
     return new THREE.SplineCurve(controlPoints).getPoints(sampleCount * sampleRate);
   }
 
-  /** Reshapes every line from the time-domain data (0–255, 128 = silence). */
+  /**
+   * Reshapes every line from the time-domain data.
+   *
+   * @param {!Uint8Array} tdd The time-domain data, 0 to 255 per sample (128
+   *     is silence).
+   */
   update(tdd) {
     const points = this.#samplePoints((i) => 4 * ((tdd[i] - 255 / 2) / 10));
 
@@ -72,6 +87,11 @@ export class WaveLines {
     }
   }
 
+  /**
+   * Sets the color of every line.
+   *
+   * @param {!THREE.Color|string|number} color The new color.
+   */
   setColor(color) {
     this.material.color.set(color);
   }

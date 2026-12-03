@@ -7,7 +7,7 @@ export default defineConfig({
   // Relative base so the build works both at the GitHub Pages sub-path and locally.
   base: './',
   build: {
-    // three.js r107 alone is ~600 kB minified; it is a single, cacheable vendor chunk.
+    // three.js alone is ~600 kB minified; it is a single, cacheable vendor chunk.
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {
       input: {

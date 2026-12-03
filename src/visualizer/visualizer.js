@@ -1,3 +1,7 @@
+/**
+ * @fileoverview The Three.js renderer, camera, controls and render loop.
+ */
+
 import Stats from 'stats.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -7,6 +11,10 @@ import { Particles } from './particles.js';
 import { SpiralSpheres } from './spiral-spheres.js';
 import { WaveLines } from './wave-lines.js';
 
+/** @typedef {import('../audio/analyser.js').AudioAnalyser} AudioAnalyser */
+/** @typedef {import('../settings.js').Settings} Settings */
+
+// The colors were picked on three.js r107, which had no color management.
 THREE.ColorManagement.enabled = false;
 
 /**
@@ -15,8 +23,10 @@ THREE.ColorManagement.enabled = false;
  */
 export class Visualizer {
   /**
-   * @param {HTMLElement} container element that receives the canvas
-   * @param {{ analyser: import('../audio/analyser.js').AudioAnalyser, settings: object }} deps
+   * @param {!HTMLElement} container The element that receives the canvas.
+   * @param {!Object} deps The visualizer's dependencies.
+   * @param {!AudioAnalyser} deps.analyser The audio data to visualize.
+   * @param {!Settings} deps.settings The settings, read every frame.
    */
   constructor(container, { analyser, settings }) {
     this.analyser = analyser;
@@ -75,17 +85,25 @@ export class Visualizer {
     window.addEventListener('resize', () => this.#resize());
   }
 
+  /** Starts the render loop. */
   start() {
     this.renderer.setAnimationLoop(() => this.#frame());
   }
 
-  /** Pushes the settings that are not read every frame into the scene. */
+  /**
+   * Pushes the settings that aren't read every frame into the scene.
+   *
+   * @param {!Settings} settings The current settings.
+   */
   applySettings(settings) {
     this.spiralSpheres.applySettings(settings);
     this.waveLines.setColor(settings.waveColor);
   }
 
-  /** Toggles between the default zoom limit and unlimited zoom-out. */
+  /**
+   * Switches between the default zoom-out limit and no limit. Restoring the
+   * limit moves the camera back in if it is farther away.
+   */
   toggleZoomOut() {
     const { controls, camera } = this;
     controls.maxDistance = controls.maxDistance === Infinity ? NO_PARTICLE_SPACE : Infinity;
@@ -97,12 +115,14 @@ export class Visualizer {
     }
   }
 
+  /** Moves the camera back to its start distance and restores the zoom-out limit. */
   resetCamera() {
     this.controls.maxDistance = NO_PARTICLE_SPACE;
     this.camera.position.z = NO_PARTICLE_SPACE;
     this.controls.update();
   }
 
+  /** Renders one frame, updating every scene element from the audio data. */
   #frame() {
     const { analyser, settings } = this;
     const time = Date.now() * 0.001;
@@ -123,6 +143,7 @@ export class Visualizer {
     this.stats.update();
   }
 
+  /** Fits the camera and the renderer to the window. */
   #resize() {
     const width = window.innerWidth;
     const height = window.innerHeight;

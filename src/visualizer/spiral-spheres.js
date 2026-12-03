@@ -1,6 +1,13 @@
+/**
+ * @fileoverview The alpha-textured spheres and lights at the poles of the
+ * main sphere.
+ */
+
 import * as THREE from 'three';
 import stripesTextureUrl from '../assets/stripes-alpha.png';
 import { SPHERE, SPIRAL_SPHERES, STANDARD_MATERIAL } from '../config.js';
+
+/** @typedef {import('../settings.js').Settings} Settings */
 
 /**
  * Two alpha-textured spheres at the poles of the main sphere, each with a
@@ -9,8 +16,9 @@ import { SPHERE, SPIRAL_SPHERES, STANDARD_MATERIAL } from '../config.js';
  */
 export class SpiralSpheres {
   /**
-   * @param {THREE.Object3D} parent the main sphere
-   * @param {object} settings see settings.js
+   * @param {!THREE.Object3D} parent The main sphere.
+   * @param {!Settings} settings The settings, for the light colors and
+   *     intensities and the side rendering.
    */
   constructor(parent, settings) {
     const { radius, widthSegments, heightSegments } = SPIRAL_SPHERES;
@@ -54,13 +62,23 @@ export class SpiralSpheres {
     this.south.add(this.southLight);
   }
 
-  /** @param {number} offset texture offset / light displacement for this frame */
+  /**
+   * Moves the texture stripes and the lights for this frame.
+   *
+   * @param {number} offset The texture offset, also used as the lights'
+   *     displacement along the axis.
+   */
   update(offset) {
     this.material.alphaMap.offset.y = offset;
     this.northLight.position.y = this.north.position.y + offset;
     this.southLight.position.y = this.south.position.y - offset;
   }
 
+  /**
+   * Applies the light colors and intensities and the side rendering.
+   *
+   * @param {!Settings} settings The current settings.
+   */
   applySettings(settings) {
     this.northLight.color.set(settings.northLightColor);
     this.southLight.color.set(settings.southLightColor);

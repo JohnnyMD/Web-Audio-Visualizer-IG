@@ -1,6 +1,7 @@
 /**
- * Static configuration of the scene, the audio analysis and the player.
- * Parameters that the user can tune at runtime live in `settings.js` instead.
+ * @fileoverview The static configuration of the scene, the audio analysis
+ * and the player. The parameters the user can tune at runtime live in
+ * `settings.js` instead.
  */
 
 /** The main (invisible) sphere that carries the bars, the wave lines and the spiral spheres. */
@@ -16,18 +17,20 @@ export const SPHERE = {
  */
 export const NO_PARTICLE_SPACE = 0.7 * 540;
 
+/** The perspective camera: vertical field of view in degrees, near and far planes. */
 export const CAMERA = {
   fov: 65,
   near: 0.1,
   far: 10000,
 };
 
-/** Black exponential fog; only the particles are affected by it. */
+/** The black exponential fog. Only the particles are affected by it. */
 export const FOG = {
   color: 0x000000,
   density: 0.00075,
 };
 
+/** The `OrbitControls` options. */
 export const CONTROLS = {
   zoomSpeed: 0.55,
 };
@@ -75,8 +78,14 @@ export const WAVES = {
   sampleRate: 0.04,
 };
 
+/**
+ * The background star field: points shared by several point systems, each
+ * with its own color and size.
+ */
 export const PARTICLES = {
+  /** The number of points. */
   count: 1600,
+  /** The points lie within this distance of the origin on every axis. */
   spaceRange: 1000,
   systems: [
     { color: 0xa31621, size: 3.05 }, // red
@@ -89,10 +98,11 @@ export const PARTICLES = {
   ],
 };
 
+/** The audio analysis options, passed to `AudioAnalyser`. */
 export const AUDIO = {
   /**
-   * FFT size per channel: one frequency bin for each bar on the sphere.
-   * The analyser's fftSize is this value times the channel count.
+   * The FFT size per channel: one frequency bin for each bar on the sphere.
+   * The analyser's `fftSize` is this value times the channel count.
    */
   fftSize: 2 * SPHERE.widthSegments * 2 * SPHERE.heightSegments,
   /**
@@ -101,11 +111,11 @@ export const AUDIO = {
    * the presets were tuned with (44,100 Hz / 256).
    */
   peakDecayStepsPerSecond: 44100 / 256,
-  /** Longest gap between two analyser updates that the peaks decay over (seconds). */
+  /** The longest gap between two analyser updates that the peaks decay over, in seconds. */
   maxPeakDecayInterval: 0.1,
 };
 
-/** Waveform strip of the player. */
+/** The wavesurfer.js options of the waveform strip. */
 export const WAVESURFER = {
   cursorColor: '#aaa',
   cursorWidth: 1,
@@ -116,9 +126,10 @@ export const WAVESURFER = {
   responsive: true,
 };
 
-/** Default playlist, served from `public/audio/`. */
+/** The URL of the default playlist folder, served from `public/audio/`. */
 export const AUDIO_DIR = `${import.meta.env.BASE_URL}audio/`;
 
+/** The default playlist: MP3 files in `public/audio/`, loaded in this order. */
 export const DEFAULT_TRACKS = [
   'Aloe Blacc - I Need a Dollar.mp3',
   'Elvis Presley - Heartbreak Hotel.mp3',

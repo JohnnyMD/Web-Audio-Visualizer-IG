@@ -1,3 +1,8 @@
+/**
+ * @fileoverview The entry point: wires the player, the audio analyser, the
+ * visualizer, the control panel and the keyboard shortcuts together.
+ */
+
 import 'font-awesome/css/font-awesome.min.css';
 import './styles/main.css';
 import './styles/player.css';
@@ -13,6 +18,7 @@ import { createSettings } from './settings.js';
 import { randomHexColor } from './utils/random.js';
 import { Visualizer } from './visualizer/visualizer.js';
 
+/** The Web Audio context constructor; older Safari versions prefix it. */
 const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
 
 if (AudioContextClass) {
@@ -21,6 +27,11 @@ if (AudioContextClass) {
   window.location.replace('alert.html');
 }
 
+/**
+ * Starts the app.
+ *
+ * @param {!AudioContext} audioContext The context the player plays through.
+ */
 function start(audioContext) {
   const settings = createSettings();
 
@@ -28,7 +39,7 @@ function start(audioContext) {
   const player = new Player({ audioContext, view });
 
   const analyser = new AudioAnalyser(player.analyserNode, AUDIO);
-  
+
   // 'audioprocess' fires once per animation frame while a track plays. The
   // peaks decay by the time since the previous update, capped so that resuming
   // after a pause doesn't drop them at once.
@@ -43,25 +54,35 @@ function start(audioContext) {
   const visualizer = new Visualizer(document.getElementById('animate'), { analyser, settings });
   visualizer.start();
 
-  /** Pushes the settings that are not read on every frame to their consumers. */
+  /**
+   * Pushes the settings that aren't read every frame to the analyser, the
+   * player and the scene.
+   */
   function applySettings() {
     analyser.smoothing = settings.smoothing;
     player.wavesurfer.setVolume(settings.volume);
     visualizer.applySettings(settings);
   }
 
-  /** Changes settings from code (not from the GUI) and keeps the GUI in sync. */
+  /**
+   * Changes settings from code (not from the control panel), applies them
+   * and refreshes the panel.
+   *
+   * @param {!Object} values The settings to change, keyed like `Settings`.
+   */
   function updateSettings(values) {
     Object.assign(settings, values);
     applySettings();
     gui.updateDisplay();
   }
 
+  /** Gives the wave lines a random color. */
   const randomWaveColor = () => updateSettings({ waveColor: randomHexColor() });
 
   const gui = createControlPanel(settings, {
     onChange: applySettings,
     actions: {
+      /** Applies `RESET_VALUES` and moves the camera back to its start. */
       reset() {
         updateSettings(RESET_VALUES);
         visualizer.resetCamera();

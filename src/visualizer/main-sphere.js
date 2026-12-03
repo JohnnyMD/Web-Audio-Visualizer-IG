@@ -1,6 +1,12 @@
+/**
+ * @fileoverview The main sphere and its bars.
+ */
+
 import * as THREE from 'three';
 import { BARS, SPHERE, STANDARD_MATERIAL } from '../config.js';
 import { barPlacement, geometryFaces } from './bar-layout.js';
+
+/** @typedef {import('../settings.js').Settings} Settings */
 
 /**
  * The (nearly invisible) main sphere with one bar on each of its faces.
@@ -8,6 +14,10 @@ import { barPlacement, geometryFaces } from './bar-layout.js';
  */
 export class MainSphere {
   constructor() {
+    /**
+     * The sphere, the root of the hierarchy.
+     * @const {!THREE.Mesh}
+     */
     this.object = new THREE.Mesh(
       new THREE.SphereGeometry(SPHERE.radius, SPHERE.widthSegments, SPHERE.heightSegments),
       new THREE.MeshNormalMaterial({
@@ -17,9 +27,19 @@ export class MainSphere {
       }),
     );
 
+    /**
+     * The bars, one per face, in face order.
+     * @const {!Array<!THREE.Mesh>}
+     */
     this.bars = this.#createBars();
   }
 
+  /**
+   * Creates one bar on each face of the sphere, all sharing one geometry and
+   * one material.
+   *
+   * @return {!Array<!THREE.Mesh>} The bars, in face order.
+   */
   #createBars() {
     const { size, dimensions } = BARS;
 
@@ -63,9 +83,11 @@ export class MainSphere {
 
   /**
    * Scales each bar from the frequency data. Bar `i` follows FFT bin `i`.
-   * @param {Float32Array} peaks smoothed envelope
-   * @param {Uint8Array} fft current frequency data
-   * @param {{barScaleX:number, barScaleY:number, barScaleZ:number}} scale per-axis offsets
+   *
+   * @param {!Float32Array} peaks The peak envelope.
+   * @param {!Uint8Array} fft The current frequency data, 0 to 255 per bin.
+   * @param {!Settings} settings The settings, for the `barScaleX`,
+   *     `barScaleY` and `barScaleZ` offsets.
    */
   updateBars(peaks, fft, { barScaleX, barScaleY, barScaleZ }) {
     for (let i = 0; i < this.bars.length; i++) {
@@ -80,7 +102,11 @@ export class MainSphere {
     }
   }
 
-  /** Slow wobble of the whole hierarchy. */
+  /**
+   * Wobbles the whole hierarchy slowly.
+   *
+   * @param {number} time The current time, in seconds.
+   */
   update(time) {
     const { rotation } = this.object;
     rotation.x = 0.7 * Math.sin(0.45 * time) + 1.72;

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Playlist, RepeatMode } from './playlist.js';
 
-/** A playlist with tracks 'a', 'b', 'c', ... and a scripted random sequence. */
+/**
+ * Creates a playlist with a scripted random sequence.
+ *
+ * @param {number} count The number of tracks, titled `a`, `b`, `c`, ...
+ * @param {!Array<number>=} randoms The values the random source returns, in
+ *     order. It returns 0 once they run out.
+ * @return {!Playlist} The playlist.
+ */
 function playlistOf(count, randoms = []) {
   const sequence = [...randoms];
   const playlist = new Playlist({ random: () => sequence.shift() ?? 0 });

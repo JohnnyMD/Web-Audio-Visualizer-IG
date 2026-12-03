@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { BARS, SPHERE } from '../config.js';
 import { barPlacement, geometryFaces } from './bar-layout.js';
 
-/** The placement exactly as the original inline script computed it. */
+/**
+ * Computes a bar placement exactly as the original 2019 inline script did.
+ *
+ * @param {!Array<!Vector3>} face The three vertices of the face.
+ * @return {{centroid: !Vector3, baseScale: number}} The bar position and its
+ *     scale at rest.
+ */
 function originalPlacement([a, b, c]) {
   const centroid = new Vector3(0, 0, 0);
   centroid.add(a);

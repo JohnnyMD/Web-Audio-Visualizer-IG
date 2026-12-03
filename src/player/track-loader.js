@@ -1,26 +1,49 @@
+/**
+ * @fileoverview Turns MP3 files into playlist tracks: downloads the default
+ * playlist, collects dropped files and folders, and reads ID3 tags.
+ */
+
 import defaultPicture from '../assets/song-icon.png';
 import { FileAPIReader, ID3 } from '../vendor/legacy-globals.js';
 
 /**
- * @typedef {object} Track
- * @property {string} title
- * @property {string} artist
- * @property {string} album
- * @property {string} picture image URL shown in the playlist
- * @property {Blob} file the audio data
+ * A playable track and its metadata.
+ *
+ * @typedef {Object} Track
+ * @property {string} title The title from the ID3 tags, or "Unknown".
+ * @property {string} artist The artist from the ID3 tags, or "Unknown
+ *     Artist".
+ * @property {string} album The album from the ID3 tags, or an empty string.
+ * @property {string} picture The URL of the image shown in the playlist.
+ * @property {!File} file The audio data.
  */
 
+/** The ID3 tags to read. */
 const ID3_TAGS = ['artist', 'title', 'album', 'picture'];
 
-/** Unique cache key per read: the ID3 reader caches and merges tags by key. */
+/**
+ * The number of files read so far, used to build a unique cache key per
+ * read: the ID3 reader caches and merges tags by key.
+ */
 let readCount = 0;
 
-/** Whether a file looks like an MP3 (the only format the ID3 reader and player expect). */
+/**
+ * Tells whether a file is an MP3, the only format the ID3 reader and the
+ * player expect.
+ *
+ * @param {!File} file The file to check.
+ * @return {boolean} Whether the MIME type or the extension is MP3.
+ */
 export function isAudioFile(file) {
   return /^audio\/(mpeg|mp3)$/.test(file.type) || /\.mp3$/i.test(file.name ?? '');
 }
 
-/** Reads the ID3 tags of an audio file and returns a Track. */
+/**
+ * Reads the ID3 tags of an audio file.
+ *
+ * @param {!File} file The MP3 file.
+ * @return {!Promise<!Track>} The track. Missing tags get placeholder values.
+ */
 export function readTrack(file) {
   const key = `track-${readCount++}`;
   return new Promise((resolve) => {
@@ -44,12 +67,17 @@ export function readTrack(file) {
 }
 
 /**
- * Downloads the default playlist one track at a time, in order, reporting
- * each track as soon as it is ready (so the first one can start playing
- * without competing with the others for bandwidth).
- * @param {string} baseUrl
- * @param {string[]} fileNames
- * @param {(track: Track) => void} onTrack
+ * Downloads the default playlist one track at a time, in order.
+ *
+ * Each track is reported as soon as it is ready, so the first one can start
+ * playing without competing with the others for bandwidth. Files that fail
+ * to load are logged and skipped.
+ *
+ * @param {string} baseUrl The URL of the folder holding the files, ending
+ *     with `/`.
+ * @param {!Array<string>} fileNames The file names, in playlist order.
+ * @param {function(!Track): void} onTrack Called with each track, in order.
+ * @return {!Promise<void>} Resolves once every file has been tried.
  */
 export async function loadDefaultTracks(baseUrl, fileNames, onTrack) {
   for (const name of fileNames) {
@@ -65,10 +93,12 @@ export async function loadDefaultTracks(baseUrl, fileNames, onTrack) {
 }
 
 /**
- * Collects the audio files of a drop event, including files inside dropped
+ * Collects the MP3 files of a drop event, including the files inside dropped
  * folders where the browser supports it.
- * @param {DataTransfer} dataTransfer
- * @param {(track: Track) => void} onTrack
+ *
+ * @param {!DataTransfer} dataTransfer The data of the drop event.
+ * @param {function(!Track): void} onTrack Called with each MP3 file found,
+ *     once its tags are read. Other files are skipped.
  */
 export function readDroppedTracks(dataTransfer, onTrack) {
   const addFile = (file) => {
@@ -83,7 +113,12 @@ export function readDroppedTracks(dataTransfer, onTrack) {
   }
 }
 
-/** Recursively visits the files of a dropped file or folder entry. */
+/**
+ * Visits the files of a dropped file or folder entry, recursively.
+ *
+ * @param {!FileSystemEntry} entry The dropped file or folder.
+ * @param {function(!File): void} addFile Called with each file found.
+ */
 function traverseEntry(entry, addFile) {
   if (entry.isFile) {
     entry.file(addFile);

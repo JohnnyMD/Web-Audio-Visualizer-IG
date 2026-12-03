@@ -1,3 +1,7 @@
+/**
+ * @fileoverview The background star field.
+ */
+
 import * as THREE from 'three';
 import { NO_PARTICLE_SPACE, PARTICLES } from '../config.js';
 import { pickOne, randomRange } from '../utils/random.js';
@@ -18,10 +22,20 @@ export class Particles {
     });
   }
 
+  /**
+   * Adds every point system to the scene.
+   *
+   * @param {!THREE.Scene} scene The scene.
+   */
   addTo(scene) {
     for (const system of this.systems) scene.add(system);
   }
 
+  /**
+   * Rotates each point system slowly.
+   *
+   * @param {number} time The current time, in seconds.
+   */
   update(time) {
     this.systems.forEach((system, i) => {
       system.rotation.x = 0.57 * Math.cos(0.23 * time) + 0.11 * (i + 1);
@@ -31,7 +45,14 @@ export class Particles {
   }
 }
 
-/** A random point within ±spaceRange with at least one coordinate outside the empty core. */
+/**
+ * Picks a random point in the star field, outside the empty cube around the
+ * origin.
+ *
+ * @return {!THREE.Vector3} A point within `PARTICLES.spaceRange` of the
+ *     origin on every axis, with at least one coordinate outside
+ *     `NO_PARTICLE_SPACE`.
+ */
 function randomPositionOutsideCore() {
   const coordinate = () =>
     randomRange(pickOne(0, NO_PARTICLE_SPACE), PARTICLES.spaceRange) * pickOne(-1, 1);

@@ -1,13 +1,27 @@
 /**
- * Where a bar sits on a sphere face and how big it is at rest.
+ * @fileoverview Pure placement math for the bars on the main sphere.
+ */
+
+/** @typedef {{x: number, y: number, z: number}} Vec3 */
+
+/**
+ * Computes where a bar sits on a sphere face and how big it is at rest.
  *
  * The position is the face centroid, pushed `offset` units away from the
  * origin on every axis before dividing by 3. Bars near the poles are shrunk
  * by up to `poleShrink`.
  *
- * @param {{x:number,y:number,z:number}} a face vertex
- * @param {{x:number,y:number,z:number}} b face vertex
- * @param {{x:number,y:number,z:number}} c face vertex
+ * @param {!Vec3} a The first vertex of the face.
+ * @param {!Vec3} b The second vertex of the face.
+ * @param {!Vec3} c The third vertex of the face.
+ * @param {!Object} options The sphere and bar dimensions.
+ * @param {number} options.radius The radius of the sphere.
+ * @param {number} options.offset How far the centroid is pushed away from
+ *     the origin on every axis, before dividing by 3.
+ * @param {number} options.poleShrink The fraction of its size a bar loses at
+ *     the poles.
+ * @return {{position: !Vec3, baseScale: number}} The position of the bar and
+ *     its scale at rest.
  */
 export function barPlacement(a, b, c, { radius, offset, poleShrink }) {
   const away = (value) => (value < 0 ? value - offset : value + offset);
@@ -24,11 +38,15 @@ export function barPlacement(a, b, c, { radius, offset, poleShrink }) {
 }
 
 /**
- * The triangles of an indexed geometry as vertex triples, in index order.
+ * Lists the triangles of an indexed geometry as vertex triples, in index
+ * order.
+ *
  * For a sphere this is the face order of the old `THREE.Geometry` (three.js
  * r107), which keeps bar `i` on FFT bin `i`.
  *
- * @param {{ index: { array: ArrayLike<number> }, attributes: { position: { getX(i: number): number, getY(i: number): number, getZ(i: number): number } } }} geometry
+ * @param {!import('three').BufferGeometry} geometry An indexed geometry.
+ * @return {!Array<!Array<!Vec3>>} One `[a, b, c]` vertex triple per
+ *     triangle.
  */
 export function geometryFaces(geometry) {
   const { position } = geometry.attributes;
