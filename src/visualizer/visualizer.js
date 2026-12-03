@@ -1,0 +1,129 @@
+import Stats from 'stats.js';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { CAMERA, CONTROLS, FOG, NO_PARTICLE_SPACE, SPIRAL_SPHERES } from '../config.js';
+import { MainSphere } from './main-sphere.js';
+import { Particles } from './particles.js';
+import { SpiralSpheres } from './spiral-spheres.js';
+import { WaveLines } from './wave-lines.js';
+
+/**
+ * Owns the Three.js renderer, camera, controls and scene, and drives every
+ * scene element from the audio analyser once per animation frame.
+ */
+export class Visualizer {
+  /**
+   * @param {HTMLElement} container element that receives the canvas
+   * @param {{ analyser: import('../audio/analyser.js').AudioAnalyser, settings: object }} deps
+   */
+  constructor(container, { analyser, settings }) {
+    this.analyser = analyser;
+    this.settings = settings;
+
+    this.camera = new THREE.PerspectiveCamera(
+      CAMERA.fov,
+      window.innerWidth / window.innerHeight,
+      CAMERA.near,
+      CAMERA.far,
+    );
+    this.camera.position.z = NO_PARTICLE_SPACE;
+
+    // Note: r107 has no physically correct lights by default; the look depends on that.
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      depth: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    container.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(FOG.color, FOG.density);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.target.set(0, 0, 0);
+    this.controls.enableZoom = true;
+    this.controls.maxDistance = NO_PARTICLE_SPACE;
+    this.controls.zoomSpeed = CONTROLS.zoomSpeed;
+    this.controls.autoRotate = false;
+    this.controls.update();
+
+    this.stats = new Stats();
+    this.stats.showPanel(0); // 0: fps, 1: ms, 2: mb
+    this.stats.dom.style.top = '3px';
+    this.stats.dom.style.left = '1px';
+    document.body.appendChild(this.stats.dom);
+
+    // Creation order matters for the render order of transparent objects.
+    this.mainSphere = new MainSphere();
+    this.scene.add(this.mainSphere.object);
+
+    this.particles = new Particles();
+    this.particles.addTo(this.scene);
+
+    this.spiralSpheres = new SpiralSpheres(this.mainSphere.object, settings);
+
+    this.waveLines = new WaveLines(analyser.tdd.length, settings.waveColor);
+    for (const line of this.waveLines.lines) this.mainSphere.object.add(line);
+
+    window.addEventListener('resize', () => this.#resize());
+  }
+
+  start() {
+    this.renderer.setAnimationLoop(() => this.#frame());
+  }
+
+  /** Pushes the settings that are not read every frame into the scene. */
+  applySettings(settings) {
+    this.spiralSpheres.applySettings(settings);
+    this.waveLines.setColor(settings.waveColor);
+  }
+
+  /** Toggles between the default zoom limit and unlimited zoom-out. */
+  toggleZoomOut() {
+    const { controls, camera } = this;
+    controls.maxDistance = controls.maxDistance === Infinity ? NO_PARTICLE_SPACE : Infinity;
+    if (
+      controls.maxDistance === NO_PARTICLE_SPACE &&
+      Math.abs(camera.position.z) > NO_PARTICLE_SPACE
+    ) {
+      camera.position.z = NO_PARTICLE_SPACE;
+    }
+  }
+
+  resetCamera() {
+    this.controls.maxDistance = NO_PARTICLE_SPACE;
+    this.camera.position.z = NO_PARTICLE_SPACE;
+    this.controls.update();
+  }
+
+  #frame() {
+    const { analyser, settings } = this;
+    const time = Date.now() * 0.001;
+    let tddAverage = 1.0;
+
+    this.mainSphere.updateBars(analyser.peaks, analyser.fft, settings);
+
+    if (analyser.hasData) {
+      tddAverage = analyser.timeDomainAverage();
+      this.waveLines.update(analyser.tdd);
+    }
+
+    this.spiralSpheres.update(SPIRAL_SPHERES.bounceSpeed * tddAverage);
+    this.mainSphere.update(time);
+    this.particles.update(time);
+
+    this.renderer.render(this.scene, this.camera);
+    this.stats.update();
+  }
+
+  #resize() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height);
+  }
+}
