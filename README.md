@@ -4,6 +4,48 @@
 
 
 
+## Development
+
+Requires [Node.js](https://nodejs.org/) 24 (pinned in `.nvmrc`).
+
+```bash
+nvm use          # switch to Node 24
+npm install
+npm run dev      # Vite dev server on http://localhost:5173
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm test` | Unit tests (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run format` / `npm run format:check` | Prettier |
+
+Every push and pull request is linted, tested and built by [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml); pushes to `master` are deployed to GitHub Pages (repository *Settings → Pages → Source* must be set to *GitHub Actions*).
+
+### Project structure
+
+```text
+index.html, help.html, alert.html  pages (markup only)
+src/main.js                        bootstrap: wires the player, analyser, visualizer, GUI and keyboard
+src/config.js                      static constants (geometry, camera, particles, default playlist)
+src/settings.js                    user-tunable settings, bound to the control panel
+src/audio/                         AnalyserNode wrapper and the peak envelope
+src/visualizer/                    renderer and loop, main sphere and bars, wave lines, spiral spheres, particles
+src/player/                        playlist state, track loading (ID3, drag & drop), DOM view, wavesurfer wiring
+src/gui/                           dat.GUI control panel and presets
+src/input/                         keyboard shortcuts
+src/styles/, src/assets/           CSS and images
+public/audio/                      default playlist (served as-is)
+public/vendor/                     wavesurfer.js 1.0.16 and the ID3 reader (classic scripts)
+```
+
+Keyboard shortcuts: `[P]` toggles the playlist, `[Esc]` closes the playlist and the control panel, `[1]` picks a random wave color.
+
+
+
 ## Project requirements:
 
 ### - The Project Manager
@@ -50,7 +92,7 @@ Instead, online, on GitHub pages, there is a drop in FPS for the Firefox browser
 
 #### *Wiki How* of the player
 
-![Help insights](img/Demo4__Controls_Updated.png)
+![Help insights](src/assets/controls-help.png)
 
 >   There are already some tracks, uploaded by default for my personal library. Hope you will appreciate the default playlist. Anyway, you can **drag and drop** your own music files (even folders in the Chrome browser) to be played immediately.
 
@@ -74,7 +116,7 @@ That's actually how I found, by chance,  ***The RocketPreset***  that you can se
 
 The project is based on  **[ThreeJS](http://threejs.org/)**  JavaScript 3D library (with a default WebGL renderer).
 
-The project also makes use of other additional JavaScript libraries, like:
+The project also makes use of other additional JavaScript libraries (installed from npm, except Wavesurfer.JS and the ID3 reader, which are kept in `public/vendor/`), like:
 
 -   [Stats.JS](https://github.com/mrdoob/stats.js/)  -  Performance Monitor for JavaScript  ( *FPS* - # of rendered frames in the last second,  *MS* - time for one frame rendering, *MB* - allocated memory );
 -   [dat.GUI](https://github.com/dataarts/dat.gui)  -  Lightweight controller library for JavaScript. Used for the application's GUI Control Panel design;
@@ -110,7 +152,7 @@ Main objects included in the Project:
 
 >   **<u>REQUIREMENTS</u>**: **At least one light, textures of different kinds (*color*, *normal*, *specular*, ... )**:
 
-*The Main Sphere* and the set of *Cubes* on it are created with a  `THREE.MeshNormalMaterial()`   (using the `SphereGeometry()`  and  `BoxGeometry()`  *Three.JS*  geometries).
+*The Main Sphere* is created with a  `THREE.MeshNormalMaterial()`  and the set of *Cubes* on it with a (shared) `THREE.MeshStandardMaterial()`  (using the `SphereGeometry()`  and  `BoxGeometry()`  *Three.JS*  geometries).
 
 *The Particle Systems* are created as `THREE.Points()` objects with the `THREE.PointsMaterial()` . The single points are firstly created as `THREE.Vector3()` objects and added as vertices to a simple `THREE.Geometry()` (as many as the number of *The Particles Systems*).
 
@@ -150,45 +192,35 @@ Main objects included in the Project:
 
 The Audio Player of the project is based on and inspired by a  *[Wavesurfer.JS](https://wavesurfer-js.org/)*  demo example that I adapted for my project. I chose this library because it's built on top of the  *[Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)*  that I needed for the visualization part of the project.
 
+The player lives in `src/player/`:
+
+-   `playlist.js`  -  the playlist state and the navigation rules (next, previous, shuffle, repeat), independent of the DOM;
+-   `track-loader.js`  -  reads the ID3 tags of a file, loads the default playlist and handles drag and drop of files and folders;
+-   `player-view.js`  -  everything that touches the player's HTML;
+-   `player.js`  -  connects the three above to the Wavesurfer playback engine.
+
 The changes I made to the original demo consist of:
 
--   Restyling some of the player components (see `style/player-style/style.css`);
+-   Restyling some of the player components (see `src/styles/player.css`);
 
 -   Added a new extra functionality to the player:
 
-    -   The function  `createDefaultPlaylist(path, songs_list)`  which asynchronously loads the default songs list from the hosting server, making use of a `new XMLHttpRequest();` per file, was integrated in the player's script (`Common/player_script.js  -  line 88`).
+    -   The default songs list is downloaded from the hosting server, in order, one track at a time, so the first song starts playing as soon as it arrives (`loadDefaultTracks()` in `src/player/track-loader.js`):
 
         ```javascript
-        function createDefaultPlaylist(audio_path, songs_list) {
-        	var len 		= songs_list.length;
-        	for (var j = len - 1; j >= 0; j--) {
-        		// Sound Url
-        		var soundUrl = audio_path + songs_list[j];
-        
-        		// Create request to load the song from address
-        		var request = new XMLHttpRequest();
-        		request.open("GET", soundUrl, true);
-        
-        		// Obtain as a blob object
-        		request.responseType = "blob";
-        
-        		// Send request and save it
-        		request.onload = function(e){
-        			if (this.status == 200) { 	// success
-        				getID3Data(new Blob([this.response], {type: 'audio/mpeg'}),  function (song) {
-        					allTracks.push(song);
-        					playlist.push(song);
-        				$('#list').append($(returnTrackHTML(song, playlist.length-1)));
-        				});
-        			}
-        		};
-        		// Send the XMLHttpRequest
-        		request.send();
-        	}
+        export async function loadDefaultTracks(baseUrl, fileNames, onTrack) {
+          for (const name of fileNames) {
+            try {
+              const response = await fetch(baseUrl + encodeURIComponent(name));
+              if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              const file = new File([await response.blob()], name, { type: 'audio/mpeg' });
+              onTrack(await readTrack(file));
+            } catch (error) {
+              console.warn(`Could not load "${name}":`, error);
+            }
+          }
         }
         ```
-
-        
 
     -   Note that the loading process of drag and drop of the files is much faster due to their local storing and processing;
 
@@ -198,94 +230,87 @@ The changes I made to the original demo consist of:
 
 #### The Web Audio API use
 
-We make use of the [Analyser Node](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode) of the Web Audio API context. We get the node from the *Wavesurfer* object of the Player:
+We make use of the [Analyser Node](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode) of the Web Audio API context, taken from the *Wavesurfer* object of the Player and wrapped by `AudioAnalyser` (`src/audio/analyser.js`):
 
 ```javascript
-	// Get the wavesurfer's analyser node object
-	analyser 	= wavesurfer.backend.analyser;
+// src/main.js
+const analyser = new AudioAnalyser(player.analyserNode, { fftSize: AUDIO.fftSize });
+// 'audioprocess' fires continuously as the audio plays.
+player.on('audioprocess', () => analyser.update(settings.peakThreshold, settings.peakDecay));
 ```
 
- Next, we want to get the Time-Domain and Frequency-Domain Data (JavaScript arrays):
-
- The FFT (Fast Fourier Transform) algorithm is used for the discrete Frequency Domain Data. 
-
-Time Domain Data (tdd) comes directly from the *analyser* and `peaks`  array, used for the *Wave Lines*  <u>animation</u>, is updated consequently (`onAudioAvailable()`). So, on frame render time we can update the lines (see below *The Wave Lines* section).
+The FFT (Fast Fourier Transform) algorithm is used for the discrete Frequency Domain Data (`fft`). The Time Domain Data (`tdd`) comes directly from the *analyser*, and the `peaks` array, which smoothly follows the frequency variations in time and drives the cubes, is updated from `fft` (`updatePeaks()` in `src/audio/peaks.js`). So, on frame render time we can update the scene (see the sections below).
 
 ```javascript
-// 'audioprocess' event fires continuously as the audio plays. Also fires on seeking.
-wavesurfer.on('audioprocess', function(e) {
-    // update the 'fft' and 'tdd' arrays
-	analyser.getByteFrequencyData(	fft  );
-	analyser.getByteTimeDomainData(	tdd );
+// src/audio/analyser.js
+constructor(node, { fftSize }) {
+  this.node = node;
+  // One FFT of `fftSize` per input channel (an AnalyserNode has 2 channels by default).
+  node.fftSize = fftSize * node.channelCount;
 
-	// update the peaks array
-	onAudioAvailable();
-});
+  this.fft = new Uint8Array(node.frequencyBinCount);
+  this.tdd = new Uint8Array(node.fftSize);
+  this.peaks = new Float32Array(fftSize);
+}
 
-// 		.	.	.
-
-// 'channelCountMode' is set to 'explicit' on an analyserNode,
-// so we can get the correct # of channels of the AudioNode in input 
-numChannels = analyser.channelCount;
-
-// Set the FFT size (default fftSize=2048)(powers of 2)
-//         (fft scale to one channel size)
-analyser.fftSize = fftSize * numChannels;
-
-// FFT time averaging (0 meaning no time averaging). The default value is 0.8;
-analyser.smoothingTimeConstant = smoothingTimeConstantFFT; // set to 0.26 
-
-// Initialize the buffers for the Frequency and Time Domain Data:
-//     (it will be updated on 'onaudioprocess' event firing)
-fft 		= new Uint8Array(analyser.frequencyBinCount);
-tdd 		= new Uint8Array(analyser.fftSize);
+update(peakThreshold, peakDecay) {
+  this.node.getByteFrequencyData(this.fft);
+  this.node.getByteTimeDomainData(this.tdd);
+  updatePeaks(this.peaks, this.fft, peakThreshold, peakDecay);
+}
 ```
+
+The `smoothingTimeConstant` of the analyser (FFT time averaging, 0 meaning no averaging) is set from the *Control Panel GUI*.
 
 
 
 ### The Wave Lines
 
-*The Wave Lines* (***time domain representation of the signal wave***) are generated  (and updated at render time) starting from the *Time Domain Data* array updated continuously by the *Analyser Node* of the *Web Audio API*. From this array is created a buffer with `THREE.Vector2()` points (we need just x-offset on the line and y-offset for the height), that is used to create `new THREE.SplineCurve()` that give us a smooth and round curve. For efficiency reasons the `SplineCurve` is not rendered, but we can sample a smaller set of points from it in order to create a simple `BasicMaterial` line. Much more efficient computationally.
+*The Wave Lines* (***time domain representation of the signal wave***) are generated  (and updated at render time) starting from the *Time Domain Data* array updated continuously by the *Analyser Node* of the *Web Audio API*. From this array is created a buffer with `THREE.Vector2()` points (we need just x-offset on the line and y-offset for the height), that is used to create `new THREE.SplineCurve()` that give us a smooth and round curve. For efficiency reasons the `SplineCurve` is not rendered, but we can sample a smaller set of points from it in order to create a simple `BasicMaterial` line. Much more efficient computationally. All the lines share the same shape, so the curve is computed once per frame and copied into each line (`src/visualizer/wave-lines.js`):
 
 ```javascript
- 	var delta_x		= (2*radius - 1.5 * radiusSS) / tdd_size * pickRate;
-	// 			.	.	.
-	// Build the SplineCurve
- 	splineCurve = new THREE.SplineCurve( curvePoints );
+#samplePoints(heightAt) {
+  const { pickRate, sampleRate } = WAVES;
+  const sampleCount = this.sampleCount;
+  const deltaX = ((2 * SPHERE.radius - 1.5 * SPIRAL_SPHERES.radius) / sampleCount) * pickRate;
 
-	// Get enough points for the SplineCurve in order 
-	// to build a smooth wave line (greater --> better --> costly)
-	linePoints 	= splineCurve.getPoints( tdd_size * sampleRate );
+  const controlPoints = [];
+  let x = -SPHERE.radius + (1.5 / 2) * SPIRAL_SPHERES.radius;
+  for (let i = sampleCount - 1; i >= 0; i -= pickRate) {
+    controlPoints.push(new THREE.Vector2(x, heightAt(i)));
+    x += deltaX;
+  }
 
-	var waveGeometry = new 	THREE.BufferGeometry().setFromPoints( linePoints );
-	var waveMaterial = new 	THREE.LineBasicMaterial({ color : waveColor });
-	
-	// Create the final object to add to the scene
-	var wave = new THREE.Line( waveGeometry, waveMaterial );
-	
-	// after each line are rotated be an angle, uniformly over (2*PI) period
-	// 			.	.	.
-	wave.geometry.computeBoundingSphere();// need to be recomputed after the rotations
+  // Resampling keeps the line smooth while drawing far fewer points than the spline.
+  return new THREE.SplineCurve(controlPoints).getPoints(sampleCount * sampleRate);
+}
 ```
+
+Each line is then rotated by an angle, uniformly over a (2*PI) period, around the axis of the *Main Sphere*.
 
 
 
 ### The Spiral Spheres
 
-The two spheres are added to the poles of the *Main Sphere* and are connected to each other with the *Wave Lines*. The spheres have an alpha texture applied from an alpha map image (loaded at the very beginning).
+The two spheres are added to the poles of the *Main Sphere* and are connected to each other with the *Wave Lines* (`src/visualizer/spiral-spheres.js`). The spheres have an alpha texture applied from an alpha map image:
 
 ```javascript
-var alphaTexture = new THREE.TextureLoader().load(alpha_texture_path);
+const alphaMap = new THREE.TextureLoader().load(stripesTextureUrl);
+alphaMap.magFilter = THREE.NearestFilter;
+alphaMap.wrapT = THREE.RepeatWrapping;
+alphaMap.repeat.y = 1;
 ```
 
-The material, as we mentioned, is a `THREE.MeshStandardMaterial()` with double side rendering enabled and transparent properties set to true. The texture is applied as follows to get the desired effect:
+The material is a `THREE.MeshStandardMaterial()` with double side rendering enabled and transparent properties set to true:
 
 ```javascript
-// Add the alpha texture to the material and set it up
-material.alphaMap            = alphaTexture;
-material.alphaMap.magFilter  = THREE.NearestFilter;
-material.alphaMap.wrapT      = THREE.RepeatWrapping;
-material.alphaMap.repeat.y   = 1;
+this.material = new THREE.MeshStandardMaterial({
+  side: settings.spiralSide,
+  color: 0x000000,
+  transparent: true,
+  alphaTest: 0.5,
+  alphaMap,
+});
 ```
 
 Note that the Material's  `.side`  property can be updated asynchronously by the Control Panel GUI (default is set to `DoubleSide`).
@@ -293,11 +318,12 @@ Note that the Material's  `.side`  property can be updated asynchronously by the
 The two spheres are added to the main sphere as follows:
 
 ```javascript
-spiralSphereNorth = new THREE.Mesh(sphereGeometry, material);
-spiralSphereSouth = spiralSphereNorth.clone();
+this.north = new THREE.Mesh(geometry, this.material);
+// The clone shares geometry and material, so both spheres animate together.
+this.south = this.north.clone();
 
-sphere.add(spiralSphereNorth);
-sphere.add(spiralSphereSouth);
+parent.add(this.north);
+parent.add(this.south);
 ```
 
 Note how to create the second sphere, which is identical to the first, by using the  `.clone()`  function of the Three.JS meshes.
@@ -306,46 +332,40 @@ Note how to create the second sphere, which is identical to the first, by using 
 
 ### The Renderer and The Animations
 
+The renderer, the camera, the controls and the animation loop live in `src/visualizer/visualizer.js`:
+
 ```javascript
-// Set the camera (initial) position 
-camera.position.z = no_particle_space;			// move backward
-	
-// Create the renderer and camera (the WebGL one)s
-renderer 	= new THREE.WebGLRenderer( { 
-					antialias      	: true, 	// default false
-					alpha 			: false,	// default false
-					depth 			: true, 	// default true
-					powerPreference	: 'high-performance',
-					shadowMapEnable : true,
-					physicallyCorrectLights : true
-				} );
-// START the (WebGL) renderer
-renderer.setPixelRatio( window.devicePixelRatio );
-renderer.setSize( sceneWidth, sceneHeight );
+this.camera.position.z = NO_PARTICLE_SPACE; // move backward
+
+this.renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: false,
+  depth: true,
+  powerPreference: 'high-performance',
+});
+this.renderer.setPixelRatio(window.devicePixelRatio);
+this.renderer.setSize(window.innerWidth, window.innerHeight);
 ```
 
-The renderer is responsible for updating the objects' properties and positions in the scene at each frame, taking the passed time into consideration, under certain conditions (`analyser`  availability,  conditions over data objects (`tdd` and `fft`)). The  `render()`  function updates the cubes'  `scale`  properties on the basis of the `fft`  array data content (Frequency Domain Data after the Fast Fourier Transform algorithm was applied) and the coefficients and parameters updated by the user in the *Control Panel GUI*.
+On each frame the visualizer updates the objects' properties and positions in the scene, taking the passed time into consideration, under certain conditions (audio data availability). The cubes'  `scale`  properties follow the `fft`  array data content (Frequency Domain Data after the Fast Fourier Transform algorithm was applied), its `peaks` envelope and the coefficients updated by the user in the *Control Panel GUI*.
 
-Note that some of the properties are updated outside the renderer when some events occur and are managed by certain handlers. This is the case of the  *Control Panel GUI*  components.
+Note that some of the properties are updated outside the render loop when some events occur. This is the case of the  *Control Panel GUI*  components, which edit the settings object (`src/settings.js`) that the rest of the app reads.
 
-Getting back to the renderer... 
+The renderer also updates the *Spiral Spheres'* texture offset and the position of their lights based on the average of the `tdd` array, scaled by the *Bounce Speed* setting (`0.23` by default). In this way we have a bouncing vibration animation of the *Spiral Spheres* and of the corresponding two point lights added to them.
 
-The renderer also updates the *Spiral Spheres'*  y-position based on the (updated) average of the `tdd` array (`tddAvg`) that is normalized with the `offsetUpdateSpeed = 0.23` parameter.  In this way we have a bouncing vibration animation of the *Spiral Spheres* and of the corresponding two point lights added to them. 
-
-The *Particle Systems* and the *Main Sphere* are animated also by updating their  `rotation`  properties using the *cos()* and *sin()*  functions, combined with the  `time` variable  and  using the loop index to make different *Particles Systems* behave differently. 
+The *Particle Systems* and the *Main Sphere* are animated also by updating their  `rotation`  properties using the *cos()* and *sin()*  functions, combined with the  `time` variable  and  using the loop index to make different *Particles Systems* behave differently.
 
 To get the foggy effect of the particles in the background of the scene a `THREE.FogExp2()` [fog](https://threejs.org/docs/#api/en/scenes/FogExp2) was added to the scene. Note that just particles are affected by the fog.
 
 ```javascript
-// add some fog in the scene (black fog)
-scene.fog = new THREE.FogExp2( 0x000000 , 0.00075 ); // (color, intensity)
-//				.	.	.
-materials[i] = new THREE.PointsMaterial( {size : size,  sizeAttenuation : true} );
+this.scene.fog = new THREE.FogExp2(FOG.color, FOG.density); // (0x000000, 0.00075)
+//            .   .   .
+const material = new THREE.PointsMaterial({ size, sizeAttenuation: true });
 ```
 
-Note that the fog  `intensity`  and  `sizeAttenuation`  properties are correlated.
+Note that the fog  `density`  and  `sizeAttenuation`  properties are correlated.
 
-Note also that the  `alpha`  property of the renderer is set to  `false`. This gives a black background in the scene and limits some light effects. 
+Note also that the  `alpha`  property of the renderer is set to  `false`. This gives a black background in the scene and limits some light effects.
 
 Also, setting the  `antialias`  to  `true`  enables **antialiasing**, that is crucial for the final result quality of the visualizations.
 
