@@ -49,7 +49,12 @@ export function createControlPanel(settings, { onChange, actions }) {
   colors
     .add(settings, 'spiralSide', { Front: FrontSide, Back: BackSide, Double: DoubleSide })
     .name('Set Side Rendering (Material)')
-    .onChange(onChange);
+    .onChange((value) => {
+      // A dat.GUI dropdown writes the option value back as a string ("2"), but
+      // three.js compares material.side with ===, so store it as a number.
+      settings.spiralSide = Number(value);
+      onChange();
+    });
 
   const bars = gui.addFolder('Cubes/Bars');
   bars.add(settings, 'barScaleY', -1, 1, 0.005).name('cubeScale_L');

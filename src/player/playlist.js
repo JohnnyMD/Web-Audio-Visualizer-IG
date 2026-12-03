@@ -107,9 +107,14 @@ export class Playlist {
 
     const wasCurrent = index === this.current;
     this.tracks.splice(index, 1);
-    if (wasCurrent && this.current >= this.length) {
+    if (index < this.current) {
+      // Keep pointing at the same track.
+      this.current -= 1;
+    } else if (wasCurrent && this.current >= this.length) {
       this.current = 0;
     }
+    // Drop the removed track from the history and shift the indices after it.
+    this.history = this.history.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i));
     return { removed, wasCurrent };
   }
 

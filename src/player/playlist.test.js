@@ -114,6 +114,28 @@ describe('Playlist', () => {
       expect(playlist.current).toBe(0);
     });
 
+    it('keeps the same current track when an earlier track is removed', () => {
+      const playlist = playlistOf(4);
+      playlist.current = 2;
+      expect(playlist.remove(0).wasCurrent).toBe(false);
+      expect(playlist.current).toBe(1);
+      expect(playlist.currentTrack.title).toBe('c');
+    });
+
+    it('does not move the current track when a later track is removed', () => {
+      const playlist = playlistOf(4);
+      playlist.current = 1;
+      playlist.remove(3);
+      expect(playlist.currentTrack.title).toBe('b');
+    });
+
+    it('drops the removed track from the history and shifts the rest', () => {
+      const playlist = playlistOf(4);
+      [3, 1, 2, 0].forEach((i) => playlist.select(i));
+      playlist.remove(1);
+      expect(playlist.history).toEqual([2, 1, 0]);
+    });
+
     it('returns null for an unknown index', () => {
       expect(playlistOf(1).remove(4)).toBeNull();
     });

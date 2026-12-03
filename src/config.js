@@ -50,8 +50,6 @@ export const SPIRAL_SPHERES = {
   widthSegments: 64,
   heightSegments: 64,
   lightDecay: 2,
-  /** Scales the time-domain average into the texture offset / light bounce. */
-  bounceSpeed: 0.23,
 };
 
 /** Spline lines drawing the time-domain waveform between the two poles. */

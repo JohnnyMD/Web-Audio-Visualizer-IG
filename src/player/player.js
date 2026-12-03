@@ -24,9 +24,21 @@ export class Player {
     this.wavesurfer.init({ ...WAVESURFER, audioContext, container: view.wave });
     this.#bindWavesurferEvents();
 
+    // Browsers create an AudioContext "suspended" until the user interacts with
+    // the page, so the auto-started first track would stay silent: resume it on
+    // the first click or key press.
+    const resumeAudio = () => {
+      if (audioContext.state === 'suspended') audioContext.resume();
+    };
+    document.addEventListener('pointerdown', resumeAudio);
+    document.addEventListener('keydown', resumeAudio);
+
     view.bindControls({
       onPrevious: () => this.play(this.playlist.previous()),
-      onPlay: () => this.wavesurfer.play(),
+      onPlay: () => {
+        resumeAudio();
+        this.wavesurfer.play();
+      },
       onPause: () => this.wavesurfer.playPause(),
       onStop: () => this.wavesurfer.stop(),
       onNext: () => {
@@ -87,6 +99,8 @@ export class Player {
   remove(index) {
     const result = this.playlist.remove(index);
     if (!result) return;
+
+    this.view.renderTrackList(this.playlist.tracks, this.playlist.current);
 
     if (result.wasCurrent) {
       this.play(this.playlist.current);

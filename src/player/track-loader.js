@@ -12,13 +12,23 @@ import { FileAPIReader, ID3 } from '../vendor/legacy-globals.js';
 
 const ID3_TAGS = ['artist', 'title', 'album', 'picture'];
 
+/** Unique cache key per read: the ID3 reader caches and merges tags by key. */
+let readCount = 0;
+
+/** Whether a file looks like an MP3 (the only format the ID3 reader and player expect). */
+export function isAudioFile(file) {
+  return /^audio\/(mpeg|mp3)$/.test(file.type) || /\.mp3$/i.test(file.name ?? '');
+}
+
 /** Reads the ID3 tags of an audio file and returns a Track. */
 export function readTrack(file) {
+  const key = `track-${readCount++}`;
   return new Promise((resolve) => {
     ID3.loadTags(
-      file.name,
+      key,
       () => {
-        const tags = ID3.getAllTags(file.name);
+        const tags = ID3.getAllTags(key);
+        ID3.clearTags(key);
         resolve({
           artist: tags.artist || 'Unknown Artist',
           title: tags.title || 'Unknown',
@@ -34,21 +44,23 @@ export function readTrack(file) {
 }
 
 /**
- * Downloads the default playlist and reports each track as soon as it is ready.
+ * Downloads the default playlist one track at a time, in order, reporting
+ * each track as soon as it is ready (so the first one can start playing
+ * without competing with the others for bandwidth).
  * @param {string} baseUrl
  * @param {string[]} fileNames
  * @param {(track: Track) => void} onTrack
  */
-export function loadDefaultTracks(baseUrl, fileNames, onTrack) {
-  for (const name of [...fileNames].reverse()) {
-    fetch(baseUrl + encodeURIComponent(name))
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.blob();
-      })
-      .then((blob) => readTrack(new Blob([blob], { type: 'audio/mpeg' })))
-      .then(onTrack)
-      .catch((error) => console.warn(`Could not load "${name}":`, error));
+export async function loadDefaultTracks(baseUrl, fileNames, onTrack) {
+  for (const name of fileNames) {
+    try {
+      const response = await fetch(baseUrl + encodeURIComponent(name));
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const file = new File([await response.blob()], name, { type: 'audio/mpeg' });
+      onTrack(await readTrack(file));
+    } catch (error) {
+      console.warn(`Could not load "${name}":`, error);
+    }
   }
 }
 
@@ -59,32 +71,31 @@ export function loadDefaultTracks(baseUrl, fileNames, onTrack) {
  * @param {(track: Track) => void} onTrack
  */
 export function readDroppedTracks(dataTransfer, onTrack) {
-  if (dataTransfer.items) {
-    for (const item of dataTransfer.items) {
-      const entry = item.webkitGetAsEntry();
-      if (entry) traverseEntry(entry, onTrack);
-    }
-    return;
-  }
+  const addFile = (file) => {
+    if (isAudioFile(file)) readTrack(file).then(onTrack);
+  };
 
-  for (const file of dataTransfer.files) {
-    if (/audio\/(mp3|mpeg)/.test(file.type)) {
-      readTrack(file).then(onTrack);
-    }
+  const entries = Array.from(dataTransfer.items ?? [], (item) => item.webkitGetAsEntry?.());
+  if (entries.length && entries.every(Boolean)) {
+    for (const entry of entries) traverseEntry(entry, addFile);
+  } else {
+    Array.from(dataTransfer.files).forEach(addFile);
   }
 }
 
-/** Recursively reads the audio files of a dropped file or folder entry. */
-function traverseEntry(entry, onTrack) {
+/** Recursively visits the files of a dropped file or folder entry. */
+function traverseEntry(entry, addFile) {
   if (entry.isFile) {
-    entry.file((file) => {
-      if (/audio\/mp3/.test(file.type)) {
-        readTrack(file).then(onTrack);
-      }
-    });
+    entry.file(addFile);
   } else if (entry.isDirectory) {
-    entry.createReader().readEntries((entries) => {
-      for (const child of entries) traverseEntry(child, onTrack);
-    });
+    const reader = entry.createReader();
+    // readEntries() returns the entries in batches (≤100 in Chrome); read until empty.
+    const readBatch = () =>
+      reader.readEntries((batch) => {
+        if (!batch.length) return;
+        for (const child of batch) traverseEntry(child, addFile);
+        readBatch();
+      });
+    readBatch();
   }
 }
