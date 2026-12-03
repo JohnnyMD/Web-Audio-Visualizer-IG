@@ -1,14 +1,14 @@
 import { SphereGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BARS, SPHERE } from '../config.js';
-import { barPlacement } from './bar-layout.js';
+import { barPlacement, geometryFaces } from './bar-layout.js';
 
 /** The placement exactly as the original inline script computed it. */
-function originalPlacement(vertices, face) {
+function originalPlacement([a, b, c]) {
   const centroid = new Vector3(0, 0, 0);
-  centroid.add(vertices[face.a]);
-  centroid.add(vertices[face.b]);
-  centroid.add(vertices[face.c]);
+  centroid.add(a);
+  centroid.add(b);
+  centroid.add(c);
   centroid.x = centroid.x < 0 ? centroid.x - 5 : centroid.x + 5;
   centroid.y = centroid.y < 0 ? centroid.y - 5 : centroid.y + 5;
   centroid.z = centroid.z < 0 ? centroid.z - 5 : centroid.z + 5;
@@ -17,22 +17,42 @@ function originalPlacement(vertices, face) {
   return { centroid, baseScale: 1 - scaleValue * 0.7 };
 }
 
-describe('barPlacement', () => {
-  it('matches the original placement for every face of the main sphere', () => {
-    const { vertices, faces } = new SphereGeometry(
-      SPHERE.radius,
-      SPHERE.widthSegments,
-      SPHERE.heightSegments,
-    );
+const sphereFaces = () =>
+  geometryFaces(new SphereGeometry(SPHERE.radius, SPHERE.widthSegments, SPHERE.heightSegments));
+
+const placementOptions = {
+  radius: SPHERE.radius,
+  offset: BARS.centroidOffset,
+  poleShrink: BARS.poleShrink,
+};
+
+describe('geometryFaces', () => {
+  it('keeps the face order of three.js r107, so each bar keeps its FFT bin', () => {
+    const faces = sphereFaces();
     expect(faces).toHaveLength(1008);
 
-    for (const face of faces) {
-      const expected = originalPlacement(vertices, face);
-      const actual = barPlacement(vertices[face.a], vertices[face.b], vertices[face.c], {
-        radius: SPHERE.radius,
-        offset: BARS.centroidOffset,
-        poleShrink: BARS.poleShrink,
-      });
+    // [bar index, x, y, z, base scale], recorded with three.js r107 and THREE.Geometry.
+    const recorded = [
+      [0, -4.458792, 101.586365, 2.823203, 0.288895],
+      [1, -2.823203, 101.586365, 4.458792, 0.288895],
+      [500, -48.778727, 4.937845, -82.07191, 0.965435],
+      [1007, -4.458792, -101.586365, -2.823203, 0.288895],
+    ];
+    for (const [i, x, y, z, scale] of recorded) {
+      const { position, baseScale } = barPlacement(...faces[i], placementOptions);
+      expect(position.x).toBeCloseTo(x, 5);
+      expect(position.y).toBeCloseTo(y, 5);
+      expect(position.z).toBeCloseTo(z, 5);
+      expect(baseScale).toBeCloseTo(scale, 5);
+    }
+  });
+});
+
+describe('barPlacement', () => {
+  it('matches the original placement for every face of the main sphere', () => {
+    for (const face of sphereFaces()) {
+      const expected = originalPlacement(face);
+      const actual = barPlacement(...face, placementOptions);
       expect(actual.position).toEqual({
         x: expected.centroid.x,
         y: expected.centroid.y,

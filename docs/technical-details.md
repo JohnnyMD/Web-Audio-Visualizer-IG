@@ -46,17 +46,26 @@ We make use of the [Analyser Node](https://developer.mozilla.org/en-US/docs/Web/
 
 ```javascript
 // src/main.js
-const analyser = new AudioAnalyser(player.analyserNode, { fftSize: AUDIO.fftSize });
-// 'audioprocess' fires continuously as the audio plays.
-player.on('audioprocess', () => analyser.update(settings.peakThreshold, settings.peakDecay));
+const analyser = new AudioAnalyser(player.analyserNode, AUDIO);
+// 'audioprocess' fires once per animation frame while a track plays. The
+// peaks decay by the time since the previous update, capped so that resuming
+// after a pause doesn't drop them at once.
+let lastUpdate = performance.now();
+player.on('audioprocess', () => {
+  const now = performance.now();
+  const elapsed = Math.min((now - lastUpdate) / 1000, AUDIO.maxPeakDecayInterval);
+  lastUpdate = now;
+  analyser.update(settings.peakThreshold, settings.peakDecay, elapsed);
+});
 ```
 
 The FFT (Fast Fourier Transform) algorithm is used for the discrete Frequency Domain Data (`fft`). The Time Domain Data (`tdd`) comes directly from the *analyser*. So, on frame render time we can update the scene (see the sections below).
 
 ```javascript
 // src/audio/analyser.js
-constructor(node, { fftSize }) {
+constructor(node, { fftSize, peakDecayStepsPerSecond }) {
   this.node = node;
+  this.peakDecayStepsPerSecond = peakDecayStepsPerSecond;
   // One FFT of `fftSize` per input channel (an AnalyserNode has 2 channels by default).
   node.fftSize = fftSize * node.channelCount;
 
@@ -65,14 +74,15 @@ constructor(node, { fftSize }) {
   this.peaks = new Float32Array(fftSize);
 }
 
-update(peakThreshold, peakDecay) {
+update(peakThreshold, peakDecay, elapsed) {
   this.node.getByteFrequencyData(this.fft);
   this.node.getByteTimeDomainData(this.tdd);
-  updatePeaks(this.peaks, this.fft, peakThreshold, peakDecay);
+  const decay = decayOver(peakDecay, elapsed, this.peakDecayStepsPerSecond);
+  updatePeaks(this.peaks, this.fft, peakThreshold, decay);
 }
 ```
 
-The `peaks` array is an envelope that follows the frequency variations in time, and drives the cubes together with `fft`. On every `audioprocess` event, each bin either takes the new FFT value or decays ([`src/audio/peaks.js`](../src/audio/peaks.js)):
+The `peaks` array is an envelope that follows the frequency variations in time, and drives the cubes together with `fft`. On every update, each bin either takes the new FFT value or decays ([`src/audio/peaks.js`](../src/audio/peaks.js)):
 
 ```javascript
 if (peaks[i] < fft[i] + threshold) {
@@ -82,7 +92,9 @@ if (peaks[i] < fft[i] + threshold) {
 }
 ```
 
-`threshold` and `decay` are the *PeaksThresholdUpdate* and *PeaksDecreasingRate* controls. With a negative threshold the FFT value needs a clear jump above the peak to replace it, and a decay of 1 never lowers the peak. Since the decay runs per audio event and not per frame, its speed does not depend on the frame rate.
+`threshold` and `decay` are the *PeaksThresholdUpdate* and *PeaksDecreasingRate* controls. With a negative threshold the FFT value needs a clear jump above the peak to replace it, and a decay of 1 never lowers the peak.
+
+*PeaksDecreasingRate* is a factor per step of 1/172 s: the presets were tuned in 2019 with wavesurfer.js 1.0.16, which reported audio every 256 samples (about 172 times a second at 44.1 kHz). The analyser now updates once per frame, so `decayOver()` raises the factor to the number of steps that fit in the elapsed time. The bars fall back at the same speed at 60 Hz, 144 Hz or any other frame rate.
 
 The `smoothingTimeConstant` of the analyser (FFT time averaging, 0 meaning no averaging) is set from the *Control Panel GUI*.
 
@@ -189,7 +201,7 @@ The renderer also updates the *Spiral Spheres'* texture offset and the position 
 
 The *Particle Systems* and the *Main Sphere* are animated also by updating their `rotation` properties using the *cos()* and *sin()* functions, combined with the `time` variable and using the loop index to make different *Particles Systems* behave differently.
 
-To get the foggy effect of the particles in the background of the scene a `THREE.FogExp2()` [fog](https://threejs.org/docs/#api/en/scenes/FogExp2) was added to the scene. The fog is meant for the particles: the main sphere and its cubes opt out of it (`fog: false`).
+To get the foggy effect of the particles in the background of the scene a `THREE.FogExp2()` [fog](https://threejs.org/docs/#api/en/scenes/FogExp2) was added to the scene. The fog is meant for the particles: the cubes opt out of it (`fog: false`), and the main sphere's `MeshNormalMaterial` doesn't use fog.
 
 ```javascript
 this.scene.fog = new THREE.FogExp2(FOG.color, FOG.density); // (0x000000, 0.00075)

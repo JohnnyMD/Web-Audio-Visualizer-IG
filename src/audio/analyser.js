@@ -1,4 +1,4 @@
-import { updatePeaks } from './peaks.js';
+import { decayOver, updatePeaks } from './peaks.js';
 
 /**
  * Wraps the Web Audio AnalyserNode and owns the arrays the visualizer reads:
@@ -9,10 +9,12 @@ import { updatePeaks } from './peaks.js';
 export class AudioAnalyser {
   /**
    * @param {AnalyserNode} node
-   * @param {{ fftSize: number }} options fftSize per channel
+   * @param {{ fftSize: number, peakDecayStepsPerSecond: number }} options
+   *   fftSize per channel, and the rate the peak decay factor is defined at
    */
-  constructor(node, { fftSize }) {
+  constructor(node, { fftSize, peakDecayStepsPerSecond }) {
     this.node = node;
+    this.peakDecayStepsPerSecond = peakDecayStepsPerSecond;
     // One FFT of `fftSize` per input channel (an AnalyserNode has 2 channels by default).
     node.fftSize = fftSize * node.channelCount;
 
@@ -26,11 +28,17 @@ export class AudioAnalyser {
     this.node.smoothingTimeConstant = value;
   }
 
-  /** Reads the latest audio frame and updates the peaks envelope. */
-  update(peakThreshold, peakDecay) {
+  /**
+   * Reads the latest audio frame and updates the peaks envelope.
+   * @param {number} peakThreshold
+   * @param {number} peakDecay decay factor per step (see AUDIO.peakDecayStepsPerSecond)
+   * @param {number} elapsed seconds since the previous update
+   */
+  update(peakThreshold, peakDecay, elapsed) {
     this.node.getByteFrequencyData(this.fft);
     this.node.getByteTimeDomainData(this.tdd);
-    updatePeaks(this.peaks, this.fft, peakThreshold, peakDecay);
+    const decay = decayOver(peakDecay, elapsed, this.peakDecayStepsPerSecond);
+    updatePeaks(this.peaks, this.fft, peakThreshold, decay);
   }
 
   /** True once real audio data has been read (the arrays start zero-filled). */

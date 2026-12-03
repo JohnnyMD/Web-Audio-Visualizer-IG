@@ -1,5 +1,5 @@
+import WaveSurfer from 'wavesurfer.js';
 import { AUDIO_DIR, WAVESURFER } from '../config.js';
-import { WaveSurfer } from '../vendor/legacy-globals.js';
 import { Playlist } from './playlist.js';
 import { loadDefaultTracks, readDroppedTracks } from './track-loader.js';
 
@@ -20,8 +20,7 @@ export class Player {
     this.autoStart = true;
     this.timer = 0;
 
-    this.wavesurfer = Object.create(WaveSurfer);
-    this.wavesurfer.init({ ...WAVESURFER, audioContext, container: view.wave });
+    this.wavesurfer = WaveSurfer.create({ ...WAVESURFER, audioContext, container: view.wave });
     this.#bindWavesurferEvents();
 
     // Browsers create an AudioContext "suspended" until the user interacts with
@@ -53,8 +52,6 @@ export class Player {
     view.bindDropZone((dataTransfer) =>
       readDroppedTracks(dataTransfer, (track) => this.add(track)),
     );
-
-    window.addEventListener('resize', () => this.#redrawWaveform());
   }
 
   /** The Web Audio AnalyserNode that wavesurfer plays through. */
@@ -142,12 +139,5 @@ export class Player {
     });
 
     wavesurfer.on('seek', () => view.setCurrentTime(wavesurfer.getCurrentTime()));
-  }
-
-  #redrawWaveform() {
-    if (!this.view.isWaveVisible) return;
-    const { drawer } = this.wavesurfer;
-    drawer.containerWidth = drawer.container.clientWidth;
-    this.wavesurfer.drawBuffer();
   }
 }

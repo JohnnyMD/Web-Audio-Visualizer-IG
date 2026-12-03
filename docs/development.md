@@ -37,10 +37,10 @@ src/player/                        playlist state, track loading (ID3, drag & dr
 src/gui/                           dat.GUI control panel and presets
 src/input/                         keyboard shortcuts
 src/utils/                         random values, time formatting
-src/vendor/legacy-globals.js       the only access point to the vendored scripts
+src/vendor/legacy-globals.js       the only access point to the vendored ID3 reader
 src/styles/, src/assets/           CSS and images
 public/audio/                      default playlist (served as-is)
-public/vendor/                     wavesurfer.js 1.0.16 and the ID3 reader (classic scripts)
+public/vendor/                     the ID3 reader (classic script)
 docs/                              this guide, the user guide, technical details, the 2019 report
 ```
 
@@ -55,11 +55,12 @@ The audio data flows like this:
 ```text
 Track (Blob)
   → wavesurfer.js plays it through an AnalyserNode
-  → on every 'audioprocess' event, AudioAnalyser.update() refreshes fft, tdd and peaks
+  → on every 'audioprocess' event (once per animation frame while playing),
+    AudioAnalyser.update() refreshes fft, tdd and peaks
   → on every animation frame, the Visualizer reads them to move the bars, wave lines and lights
 ```
 
-The peaks decay on every `audioprocess` event, not on every frame. Keep the update there: moving it into the render loop would change how fast the bars fall back.
+The peak decay is scaled by the time since the previous update (`decayOver()` in `src/audio/peaks.js`), so the bars fall back at the same speed at any frame rate. The *PeaksDecreasingRate* values stay in their 2019 unit, a factor per 1/172 s step; see [technical details](technical-details.md#the-web-audio-api).
 
 ### Settings
 
@@ -89,15 +90,19 @@ To add a control:
 
 To change the default playlist, put the MP3 files in `public/audio/` and list their names in `DEFAULT_TRACKS` in `src/config.js`. They load in that order.
 
-### Vendored scripts
+### Vendored script
 
-wavesurfer.js 1.0.16 and the ID3 reader are classic scripts in `public/vendor/`. `index.html` loads them before the app module, with the `vite-ignore` attribute so Vite doesn't try to bundle them. The app reaches them only through [`src/vendor/legacy-globals.js`](../src/vendor/legacy-globals.js), so replacing them later touches one file.
-
-Don't edit the vendored files. The npm package of wavesurfer.js 1.0.16 has a broken build, which is why it stays vendored.
+The ID3 tag reader is a classic script in `public/vendor/`, not an npm package. `index.html` loads it before the app module, with the `vite-ignore` attribute so Vite doesn't try to bundle it. The app reaches it only through [`src/vendor/legacy-globals.js`](../src/vendor/legacy-globals.js), so replacing it later touches one file. Don't edit the vendored file.
 
 ## Constraints
 
-- **Library versions are pinned on purpose** (three r107, dat.gui 0.7.9, wavesurfer.js 1.0.16, stats.js 0.17, Font Awesome 4.3). The scene uses APIs that later three.js versions removed (`THREE.Geometry`, `.faces`, `.vertices`) and relies on r107's legacy lighting: don't set `renderer.physicallyCorrectLights`. `npm audit` reports a ReDoS advisory for three.js before r125 (color parsing); here all colors come from the control panel. Upgrading the libraries is planned.
+- **The scene reproduces three.js r107 rendering on current three.js.** It was tuned in 2019 on r107, so a few settings keep that look. Keep them when you add scene objects:
+  - color management is off and the output color space is `LinearSRGBColorSpace` (`src/visualizer/visualizer.js`);
+  - `MeshStandardMaterial`s use r107's defaults, roughness 0.5 and metalness 0.5 (`STANDARD_MATERIAL` in `src/config.js`);
+  - point lights have no falloff (`decay = 0`) and their intensity is multiplied by π (`SPIRAL_SPHERES.legacyIntensityScale`);
+  - the double-sided transparent pole spheres draw in a single pass (`forceSinglePass`).
+- **wavesurfer.js stays on 6.x.** Version 7 dropped the WebAudio backend and its `AnalyserNode`, which the visualizer reads. Moving to it means routing the media element through our own `AudioContext` and analyser.
+- **dat.gui 0.7.9 and Font Awesome 4.7 are the last releases.** Font Awesome 5+ renamed the icon classes, and lil-gui (dat.gui's successor) has no saved presets.
 - **Refactors must keep the scene visually identical.** The order in which scene objects are created affects how transparent objects are drawn.
 - **dat.GUI dropdowns return their values as strings.** Convert them before passing them to three.js (see the side rendering control).
 
@@ -105,9 +110,9 @@ Don't edit the vendored files. The npm package of wavesurfer.js 1.0.16 has a bro
 
 `npm test` runs Vitest in Node on `src/**/*.test.js`. The tests cover the pure logic:
 
-- the peak envelope (`src/audio/peaks.js`),
+- the peak envelope and its frame-rate-independent decay (`src/audio/peaks.js`),
 - the playlist rules (`src/player/playlist.js`),
-- the bar placement, compared with the original 2019 algorithm on all 1,008 faces of the sphere (`src/visualizer/bar-layout.js`),
+- the bar placement, compared with the original 2019 algorithm on all 1,008 faces of the sphere, and the face order, compared with values recorded on three.js r107 (`src/visualizer/bar-layout.js`),
 - which dropped files are accepted (`src/player/track-loader.js`),
 - the random and time-formatting helpers (`src/utils/`).
 

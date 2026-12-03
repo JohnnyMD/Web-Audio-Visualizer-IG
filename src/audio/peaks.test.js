@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { updatePeaks } from './peaks.js';
+import { decayOver, updatePeaks } from './peaks.js';
 
 describe('updatePeaks', () => {
   it('takes the new value when it rises above peak - threshold', () => {
@@ -30,5 +30,22 @@ describe('updatePeaks', () => {
     const peaks = new Float32Array([0, 0, 7]);
     updatePeaks(peaks, new Uint8Array([5, 6]), 10, 1);
     expect(Array.from(peaks)).toEqual([5, 6, 7]);
+  });
+});
+
+describe('decayOver', () => {
+  it('decays as much per second whatever the update rate', () => {
+    const perSecond = 0.96 ** 172;
+    expect(decayOver(0.96, 1 / 60, 172) ** 60).toBeCloseTo(perSecond, 12);
+    expect(decayOver(0.96, 1 / 144, 172) ** 144).toBeCloseTo(perSecond, 12);
+  });
+
+  it('applies exactly one step for one step of time', () => {
+    expect(decayOver(0.9, 1 / 172, 172)).toBeCloseTo(0.9, 12);
+  });
+
+  it('keeps a decay of 1 and does nothing over no time', () => {
+    expect(decayOver(1, 0.5, 172)).toBe(1);
+    expect(decayOver(0.5, 0, 172)).toBe(1);
   });
 });

@@ -8,10 +8,8 @@ import { pickOne, randomRange } from '../utils/random.js';
  */
 export class Particles {
   constructor() {
-    const geometry = new THREE.Geometry();
-    for (let i = 0; i < PARTICLES.count; i++) {
-      geometry.vertices.push(randomPositionOutsideCore());
-    }
+    const points = Array.from({ length: PARTICLES.count }, randomPositionOutsideCore);
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
 
     this.systems = PARTICLES.systems.map(({ color, size }) => {
       const material = new THREE.PointsMaterial({ size, sizeAttenuation: true });
