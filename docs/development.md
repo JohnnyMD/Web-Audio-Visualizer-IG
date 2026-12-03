@@ -33,7 +33,7 @@ src/config.js                      static constants (geometry, camera, particles
 src/settings.js                    user-tunable settings, bound to the control panel
 src/audio/                         AnalyserNode wrapper and the peak envelope
 src/visualizer/                    renderer and loop, main sphere and bars, wave lines, spiral spheres, particles
-src/player/                        playlist state, track loading (ID3, drag & drop), DOM view, wavesurfer wiring
+src/player/                        playlist state, track loading (formats, tags, drag & drop), DOM view, wavesurfer wiring
 src/gui/                           dat.GUI control panel and presets
 src/input/                         keyboard shortcuts
 src/utils/                         random values, time formatting, a pausable clock
@@ -86,11 +86,11 @@ To add a control:
 [`src/player/`](../src/player/) is split by responsibility:
 
 - `Playlist` holds the tracks and the navigation rules (next, previous, shuffle, repeat). It knows nothing about the DOM or audio, so it is unit-tested.
-- `track-loader.js` fetches the default playlist, reads dropped files and folders, and reads ID3 tags.
+- `track-loader.js` fetches the default playlist, reads dropped files and folders, and reads the titles and artists. It accepts MP3, WAV, FLAC, M4A/AAC, OGG and Opus that the browser reports it can play (`canPlayType()`): wavesurfer.js decodes with the browser's `decodeAudioData()`, so playback needs nothing else. Tags come from the ID3 reader for MP3 only; other formats, and MP3s without tags, get them from the file name (`tagsFromFileName()`).
 - `PlayerView` does all the DOM work, including the ARIA state (`aria-pressed`, `aria-expanded`, `aria-current`) and the keyboard activation of the track title and the tracks. The player controls are `<button>`s styled to look like the original divs, and the closed playlist is `inert`, so its tracks leave the tab order.
 - `Player` connects them to wavesurfer.js.
 
-To change the default playlist, put the MP3 files in `public/audio/` and list their names in `DEFAULT_TRACKS` in `src/config.js`. They load in that order.
+To change the default playlist, put the audio files in `public/audio/` and list their names in `DEFAULT_TRACKS` in `src/config.js`. They load in that order.
 
 ### Vendored script
 

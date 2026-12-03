@@ -12,7 +12,12 @@ If the first track stays silent, click anywhere on the page or press Play. Brows
 
 ### Adding your own music
 
-Drag and drop MP3 files, or whole folders, anywhere on the page. A *Drag & Drop Audio Files Here* banner appears while you drag. Only MP3 files are added; other files are ignored.
+Drag and drop audio files, or whole folders, anywhere on the page. A *Drag & Drop Audio Files Here* banner appears while you drag.
+
+- MP3, FLAC, WAV, M4A/AAC, OGG and Opus files are added, as long as your browser can play them (current Chrome, Firefox and Edge play them all; older Safari versions skip OGG).
+- Audio files your browser can't play, such as WMA or AIFF, are skipped, and a short message lists them. Other files in a folder, such as cover images or `.cue` sheets, are ignored.
+- The title and artist come from the MP3's tags. For other formats, and MP3s without tags, they come from the file name: `Artist - Title.flac`, optionally with a leading track number (`01 - Artist - Title.flac`).
+- If a file turns out to be damaged, a message says it could not be played.
 
 Dropped files load much faster than the default tracks, because they are read from your computer instead of being downloaded.
 
