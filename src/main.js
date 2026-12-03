@@ -99,6 +99,8 @@ function start(audioContext) {
     },
     onTogglePlaylist: () => view.togglePlaylist(),
     onRandomWaveColor: randomWaveColor,
+    onPlayPause: () => player.togglePlayback(),
+    onSeek: (seconds) => player.seekBy(seconds),
   });
 
   player.loadDefaultPlaylist(DEFAULT_TRACKS);

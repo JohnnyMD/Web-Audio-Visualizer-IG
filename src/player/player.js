@@ -15,6 +15,9 @@ import { loadDefaultTracks, readDroppedTracks } from './track-loader.js';
  * engine and the player view.
  */
 export class Player {
+  /** @type {!AudioContext} */
+  #audioContext;
+
   /**
    * @param {!Object} deps The player's dependencies.
    * @param {!AudioContext} deps.audioContext The context to play through. It
@@ -22,6 +25,7 @@ export class Player {
    * @param {!PlayerView} deps.view The player UI.
    */
   constructor({ audioContext, view }) {
+    this.#audioContext = audioContext;
     /** @const {!PlayerView} */
     this.view = view;
     /** @const {!Playlist} */
@@ -48,9 +52,7 @@ export class Player {
     // Browsers create an AudioContext "suspended" until the user interacts with
     // the page, so the auto-started first track would stay silent: resume it on
     // the first click or key press.
-    const resumeAudio = () => {
-      if (audioContext.state === 'suspended') audioContext.resume();
-    };
+    const resumeAudio = () => this.#resumeAudio();
     document.addEventListener('pointerdown', resumeAudio);
     document.addEventListener('keydown', resumeAudio);
 
@@ -94,6 +96,28 @@ export class Player {
    */
   on(eventName, handler) {
     this.wavesurfer.on(eventName, handler);
+  }
+
+  /**
+   * Pauses the current track, or plays it if it is paused. Does nothing
+   * until a track is loaded.
+   */
+  togglePlayback() {
+    if (!this.wavesurfer.isReady) return;
+    this.#resumeAudio();
+    this.wavesurfer.playPause();
+  }
+
+  /**
+   * Moves the playback position, within the bounds of the current track.
+   * Does nothing until a track is loaded.
+   *
+   * @param {number} seconds How far to move: forward if positive, back if
+   *     negative.
+   */
+  seekBy(seconds) {
+    if (!this.wavesurfer.isReady) return;
+    this.wavesurfer.skip(seconds);
   }
 
   /**
@@ -161,6 +185,11 @@ export class Player {
       this.view.showEmpty();
       this.autoStart = true;
     }
+  }
+
+  /** Resumes the audio context if the browser started it suspended. */
+  #resumeAudio() {
+    if (this.#audioContext.state === 'suspended') this.#audioContext.resume();
   }
 
   /**

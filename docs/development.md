@@ -36,7 +36,7 @@ src/visualizer/                    renderer and loop, main sphere and bars, wave
 src/player/                        playlist state, track loading (ID3, drag & drop), DOM view, wavesurfer wiring
 src/gui/                           dat.GUI control panel and presets
 src/input/                         keyboard shortcuts
-src/utils/                         random values, time formatting
+src/utils/                         random values, time formatting, a pausable clock
 src/vendor/legacy-globals.js       the only access point to the vendored ID3 reader
 src/styles/, src/assets/           CSS and images
 public/audio/                      default playlist (served as-is)
@@ -62,6 +62,8 @@ Track (Blob)
 
 The peak decay is scaled by the time since the previous update (`decayOver()` in `src/audio/peaks.js`), so the bars fall back at the same speed at any frame rate. The *PeaksDecreasingRate* values stay in their 2019 unit, a factor per 1/172 s step; see [technical details](technical-details.md#the-web-audio-api).
 
+The render loop stops while the page is hidden (`visibilitychange`) and starts again when it is shown. The slow turning of the sphere and the particles reads a `PausableClock` (`src/utils/pausable-clock.js`), which stands still while the system asks for reduced motion (`prefers-reduced-motion`). Otherwise it returns the same `Date.now()`-based time as before, so the default look is unchanged.
+
 ### Settings
 
 [`src/settings.js`](../src/settings.js) creates the one mutable settings object. The dat.GUI control panel edits it in place, and the presets in [`src/gui/presets.js`](../src/gui/presets.js) use its property names as keys.
@@ -85,7 +87,7 @@ To add a control:
 
 - `Playlist` holds the tracks and the navigation rules (next, previous, shuffle, repeat). It knows nothing about the DOM or audio, so it is unit-tested.
 - `track-loader.js` fetches the default playlist, reads dropped files and folders, and reads ID3 tags.
-- `PlayerView` does all the DOM work.
+- `PlayerView` does all the DOM work, including the ARIA state (`aria-pressed`, `aria-expanded`, `aria-current`) and the keyboard activation of the track title and the tracks. The player controls are `<button>`s styled to look like the original divs, and the closed playlist is `inert`, so its tracks leave the tab order.
 - `Player` connects them to wavesurfer.js.
 
 To change the default playlist, put the MP3 files in `public/audio/` and list their names in `DEFAULT_TRACKS` in `src/config.js`. They load in that order.
@@ -114,9 +116,10 @@ The ID3 tag reader is a classic script in `public/vendor/`, not an npm package. 
 - the playlist rules (`src/player/playlist.js`),
 - the bar placement, compared with the original 2019 algorithm on all 1,008 faces of the sphere, and the face order, compared with values recorded on three.js r107 (`src/visualizer/bar-layout.js`),
 - which dropped files are accepted (`src/player/track-loader.js`),
-- the random and time-formatting helpers (`src/utils/`).
+- which keys trigger which shortcut, and when they are ignored (`src/input/keyboard.js`),
+- the random, time-formatting and clock helpers (`src/utils/`).
 
-Rendering, audio playback and the DOM have no automated tests. After changing them, check in the browser with `npm run dev`: play, skip and remove tracks, drop a file and a folder, try each control panel preset and the keyboard shortcuts, and watch the console for errors.
+Rendering, audio playback and the DOM have no automated tests. After changing them, check in the browser with `npm run dev`: play, skip and remove tracks, drop a file and a folder, try each control panel preset and the keyboard shortcuts, go through the player with `Tab`, `Enter` and `Space` only, and watch the console for errors. For layout changes, also check a phone-sized window with touch emulation in the browser's developer tools.
 
 ## CI and deployment
 
