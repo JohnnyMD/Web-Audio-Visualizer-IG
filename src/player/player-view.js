@@ -7,6 +7,15 @@ import { RepeatMode } from './playlist.js';
 
 /** @typedef {import('./track-loader.js').Track} Track */
 
+/**
+ * Whether a key press should activate a focused element that isn't a native
+ * button, the way `Enter` and `Space` activate a `<button>`.
+ *
+ * @param {!KeyboardEvent} event The key press.
+ * @return {boolean} True for `Enter` and `Space`.
+ */
+const isActivationKey = (event) => event.key === 'Enter' || event.key === ' ';
+
 /** The text shown in place of the track title while the playlist is empty. */
 const EMPTY_MESSAGE = 'There are no tracks loaded in the player.';
 
@@ -57,6 +66,14 @@ export class PlayerView {
       if (event.target === this.container) this.hidePlaylist();
     });
     this.trackDetails.addEventListener('click', () => this.togglePlaylist());
+    this.trackDetails.addEventListener('keydown', (event) => {
+      if (event.target !== this.trackDetails || !isActivationKey(event)) return;
+      event.preventDefault();
+      this.togglePlaylist();
+    });
+
+    // The page starts with the player disabled until a track arrives.
+    this.setEnabled(!this.container.classList.contains('disabled'));
   }
 
   /**
@@ -92,11 +109,31 @@ export class PlayerView {
       if (!item) return;
       const index = Number(item.dataset.index);
       if (event.target.classList.contains('remove-track')) {
+        const hadFocus = item.contains(document.activeElement);
         handlers.onRemove(index);
+        if (hadFocus) this.#focusTrackNear(index);
       } else {
         handlers.onSelect(index);
       }
     });
+    // A focused track plays with `Enter` or `Space`, like a button.
+    this.list.addEventListener('keydown', (event) => {
+      if (!event.target.classList.contains('track') || !isActivationKey(event)) return;
+      event.preventDefault();
+      handlers.onSelect(Number(event.target.dataset.index));
+    });
+  }
+
+  /**
+   * Moves the keyboard focus to the track at `index`, or to the last track
+   * if there are fewer. Focuses the track title when the playlist is empty.
+   *
+   * @param {number} index The index of the track to focus.
+   */
+  #focusTrackNear(index) {
+    const items = this.list.querySelectorAll('.track');
+    const target = items[Math.min(index, items.length - 1)] ?? this.trackDetails;
+    target.focus();
   }
 
   /**
@@ -164,6 +201,11 @@ export class PlayerView {
   setActiveTrack(index) {
     this.list.querySelectorAll('.track').forEach((item, i) => {
       item.classList.toggle('active', i === index);
+      if (i === index) {
+        item.setAttribute('aria-current', 'true');
+      } else {
+        item.removeAttribute('aria-current');
+      }
     });
   }
 
@@ -203,6 +245,7 @@ export class PlayerView {
     const button = this.buttons.shuffle;
     button.classList.toggle('active', enabled);
     button.title = enabled ? 'Shuffle On' : 'Shuffle Off';
+    button.setAttribute('aria-pressed', String(enabled));
   }
 
   /**
@@ -215,6 +258,7 @@ export class PlayerView {
     const button = this.buttons.repeat;
     button.classList.toggle('active', mode !== RepeatMode.OFF);
     button.title = REPEAT_TITLES[mode];
+    button.setAttribute('aria-label', REPEAT_TITLES[mode]);
     // The small "1" badge marks "repeat current track".
     button.querySelector('span').style.display = mode === RepeatMode.ONE ? 'inline' : '';
   }
@@ -223,16 +267,25 @@ export class PlayerView {
   togglePlaylist() {
     if (this.expandBar.classList.contains('hidden')) {
       this.expandBar.classList.remove('hidden');
+      this.expandBar.inert = false;
       this.trackDetails.title = 'Hide Playlist';
+      this.trackDetails.setAttribute('aria-expanded', 'true');
     } else {
       this.hidePlaylist();
     }
   }
 
-  /** Hides the playlist. */
+  /**
+   * Hides the playlist. The hidden tracks leave the tab order, and a focused
+   * track hands the focus back to the track title.
+   */
   hidePlaylist() {
+    const hadFocus = this.expandBar.contains(document.activeElement);
     this.expandBar.classList.add('hidden');
+    this.expandBar.inert = true;
     this.trackDetails.title = 'Show Playlist';
+    this.trackDetails.setAttribute('aria-expanded', 'false');
+    if (hadFocus) this.trackDetails.focus();
   }
 
   /**
@@ -243,6 +296,9 @@ export class PlayerView {
    */
   setEnabled(enabled) {
     this.container.classList.toggle('disabled', !enabled);
+    for (const button of Object.values(this.buttons)) button.disabled = !enabled;
+    this.trackDetails.tabIndex = enabled ? 0 : -1;
+    this.trackDetails.setAttribute('aria-disabled', String(!enabled));
   }
 
   /**
@@ -271,12 +327,15 @@ function createTrackItem(track, index, active) {
   const item = document.createElement('li');
   item.className = active ? 'track active' : 'track';
   item.dataset.index = String(index);
+  item.tabIndex = 0;
+  if (active) item.setAttribute('aria-current', 'true');
 
   const cover = document.createElement('div');
   const overlay = document.createElement('span');
   overlay.className = 'overlay';
   const playIcon = document.createElement('i');
   playIcon.className = 'fa fa-play';
+  playIcon.setAttribute('aria-hidden', 'true');
   overlay.append(playIcon);
   const picture = document.createElement('img');
   picture.src = track.picture;
@@ -290,9 +349,11 @@ function createTrackItem(track, index, active) {
   const artist = document.createElement('p');
   artist.className = 'artist';
   artist.textContent = track.artist;
-  const remove = document.createElement('span');
+  const remove = document.createElement('button');
+  remove.type = 'button';
   remove.className = 'remove-track';
   remove.title = 'Remove Track From Player';
+  remove.setAttribute('aria-label', `Remove ${track.title}`);
   remove.textContent = '×';
   details.append(title, artist, remove);
 
