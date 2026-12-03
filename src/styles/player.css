@@ -96,9 +96,15 @@ html {
   display: flex;
 }
 
-.player-control div {
+.player-control button {
   -webkit-flex: 1;
   flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
   background-color: #fff;
   text-align: center;
   line-height: 30px;
@@ -106,7 +112,7 @@ html {
   cursor: pointer;
 }
 
-#container.disabled .player-control div {
+#container.disabled .player-control button {
   color: #758389;
 }
 
@@ -300,6 +306,12 @@ html {
 }
 
 .track .remove-track {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   position: absolute;
   font-size: 22px;
   top: 12px;
@@ -313,8 +325,57 @@ html {
 }
 
 /*---------------------------
+		Keyboard focus
+---------------------------*/
+
+.player-control button:focus-visible,
+#track-details:focus-visible,
+.track:focus-visible,
+.track .remove-track:focus-visible {
+  outline: 2px solid #0b85a1;
+  outline-offset: -2px;
+}
+
+/*---------------------------
 		Media queries
 ---------------------------*/
+
+/* Touch screens: larger tap targets (the stacked layout only, where the
+   playlist doesn't depend on the buttons' height). The remove button grows
+   around its glyph, which stays in place. */
+@media (pointer: coarse) and (max-width: 1200px) {
+  .player-control button {
+    line-height: 44px;
+  }
+
+  .track .remove-track {
+    padding: 6px 10px;
+    top: 6px;
+    right: 8px;
+  }
+}
+
+/* Phones: the playback time keeps its full width, and the title shrinks. */
+@media (max-width: 600px) {
+  #track-details {
+    padding: 0 15px 0 20px;
+  }
+
+  #track-details #track-time {
+    -webkit-flex: none;
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #drop-zone,
+  #drop-zone.hidden,
+  #expand-bar,
+  .track .overlay,
+  .track span i {
+    transition: none;
+  }
+}
 
 @media (max-width: 1200px) {
   #control-bar {

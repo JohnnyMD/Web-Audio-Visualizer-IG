@@ -27,31 +27,56 @@
       <div id="wave"></div>
       <div id="control-bar">
         <div class="player-control">
-          <div id="previous-button" title="Previous"><i class="fa fa-fast-backward"></i></div>
-          <div id="play-button" title="Play"><i class="fa fa-play"></i></div>
-          <div id="pause-button" title="Pause"><i class="fa fa-pause"></i></div>
-          <div id="stop-button" title="Stop"><i class="fa fa-stop"></i></div>
-          <div id="next-button" title="Next"><i class="fa fa-fast-forward"></i></div>
-          <div id="shuffle-button" title="Shuffle Off"><i class="fa fa-random"></i></div>
-          <div id="repeat-button" title="Repeat Off">
-            <i class="fa fa-refresh"><span>1</span></i>
-          </div>
+          <button type="button" id="previous-button" title="Previous" aria-label="Previous">
+            <i class="fa fa-fast-backward" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="play-button" title="Play" aria-label="Play">
+            <i class="fa fa-play" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="pause-button" title="Pause" aria-label="Pause">
+            <i class="fa fa-pause" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="stop-button" title="Stop" aria-label="Stop">
+            <i class="fa fa-stop" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="next-button" title="Next" aria-label="Next">
+            <i class="fa fa-fast-forward" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            id="shuffle-button"
+            title="Shuffle Off"
+            aria-label="Shuffle"
+            aria-pressed="false"
+          >
+            <i class="fa fa-random" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="repeat-button" title="Repeat Off" aria-label="Repeat Off">
+            <i class="fa fa-refresh" aria-hidden="true"><span>1</span></i>
+          </button>
         </div>
         <div id="playlist">
-          <div id="track-details" title="Show playlist">
-            <i class="fa fa-sort"></i>
-            <p id="track-desc">
+          <div
+            id="track-details"
+            title="Show Playlist"
+            role="button"
+            tabindex="0"
+            aria-expanded="false"
+            aria-controls="expand-bar"
+          >
+            <i class="fa fa-sort" aria-hidden="true"></i>
+            <p id="track-desc" aria-live="polite">
               There are no tracks loaded in the player. Drag and Drop some from your PC or wait for
               loading the default ones.
             </p>
             <p id="track-time"><span id="current">-</span> / <span id="total">-</span></p>
           </div>
-          <div id="expand-bar" class="hidden">
-            <ul id="list"></ul>
+          <div id="expand-bar" class="hidden" inert>
+            <ul id="list" aria-label="Playlist"></ul>
           </div>
         </div>
       </div>
-      <div id="drop-zone" class="hidden">Drag &amp; Drop Audio Files Here</div>
+      <div id="drop-zone" class="hidden" aria-hidden="true">Drag &amp; Drop Audio Files Here</div>
       <a id="help-link" href="help.html" target="_blank" title="Help">
         <img src="./src/assets/help-icon.png" alt="Help" />
       </a>

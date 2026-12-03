@@ -20,14 +20,16 @@ Dropped files load much faster than the default tracks, because they are read fr
 
 | Control | What it does |
 | --- | --- |
-| Waveform | Shows the whole track. Click it to jump to that point. |
+| Waveform | Shows the whole track. Click or tap it to jump to that point; `←` and `→` move 5 seconds back or forward. |
 | Previous / Next | The track before or after the current one, wrapping around the playlist. In shuffle mode, Previous goes back to the track played before, and Next picks a random one. |
-| Play, Pause, Stop | Pause also resumes. |
+| Play, Pause, Stop | Pause also resumes (also the `Space` key). |
 | Shuffle | Plays the tracks in random order. |
 | Repeat | Cycles *Repeat Off* → *Repeat All* → *Repeat Current* (marked with a small 1). With repeat off, playback stops after the last track. |
 | Track title | Shows or hides the playlist (also the `P` key). |
 
 In the playlist, click a track to play it, or its `×` to remove it. Removing the track that is playing starts the next one.
+
+On a phone the player bar sits under the track title, with larger buttons. Adding your own music needs drag and drop, so it only works on a computer.
 
 ## Moving the camera
 
@@ -78,11 +80,23 @@ The row at the top of the panel switches between presets, and saves the current 
 
 | Key | Action |
 | --- | --- |
+| `Space` | Play or pause. |
+| `←` / `→` | Move 5 seconds back or forward in the track. |
 | `P` | Show or hide the playlist. |
 | `Esc` | Close the playlist and the control panel. |
 | `1` | Random wave line color. |
 
-Shortcuts are ignored while you type in a text field.
+Shortcuts are ignored while you type in a text field, and when you hold `Ctrl`, `Alt` or `Cmd`, so browser shortcuts such as `Cmd+1` keep working.
+
+### Using the player without a mouse
+
+`Tab` moves through the player buttons, the track title and, while the playlist is open, its tracks and their `×` buttons. `Enter` or `Space` presses the focused control: the track title opens the playlist, and a track starts playing. When a control has the focus, `Space` presses it instead of playing or pausing.
+
+The buttons have labels for screen readers, and Shuffle and Repeat announce their state.
+
+## Reduced motion
+
+If your system asks apps to reduce motion (for example *Reduce motion* on macOS or iOS, or *Show animations* turned off on Windows), the sphere and the particles stop their slow turning, and the playlist opens without sliding. The bars, wave lines and pole spheres still follow the music.
 
 ## Other things on the page
 
