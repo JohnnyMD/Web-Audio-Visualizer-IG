@@ -1,9 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output and test coverage
+dist/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local environment files (Vite loads .env.local and .env.*.local)
+*.local
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.sw?
+
+# Album art that Windows Media Player generates in music folders
+public/audio/AlbumArt*.jpg
+public/audio/Folder.jpg
+
 # macOS
 .DS_Store
+._*
 
 # Windows
 Thumbs.db
 Desktop.ini
-
-# Others
-CLAUDE.md

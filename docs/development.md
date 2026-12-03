@@ -1,0 +1,127 @@
+# Development guide
+
+How to build, run and change the project. For what the scene does with the audio data, see the [technical details](technical-details.md).
+
+## Setup
+
+Requires [Node.js](https://nodejs.org/) 24, pinned in `.nvmrc`.
+
+```bash
+nvm use          # switch to Node 24
+npm install
+npm run dev      # Vite dev server on http://localhost:5173
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build on <http://localhost:4173> |
+| `npm test` | Unit tests (Vitest), once |
+| `npm run test:watch` | Unit tests, re-run on every change |
+| `npm run lint` | ESLint |
+| `npm run format` / `npm run format:check` | Format with Prettier / check the formatting |
+
+To run a single test file: `npx vitest run src/player/playlist.test.js`.
+
+## Project structure
+
+```text
+index.html, help.html, alert.html  pages (markup only); alert.html is shown when the browser has no Web Audio API
+src/main.js                        bootstrap: wires the player, analyser, visualizer, GUI and keyboard
+src/config.js                      static constants (geometry, camera, particles, FFT size, default playlist)
+src/settings.js                    user-tunable settings, bound to the control panel
+src/audio/                         AnalyserNode wrapper and the peak envelope
+src/visualizer/                    renderer and loop, main sphere and bars, wave lines, spiral spheres, particles
+src/player/                        playlist state, track loading (ID3, drag & drop), DOM view, wavesurfer wiring
+src/gui/                           dat.GUI control panel and presets
+src/input/                         keyboard shortcuts
+src/utils/                         random values, time formatting
+src/vendor/legacy-globals.js       the only access point to the vendored ID3 reader
+src/styles/, src/assets/           CSS and images
+public/audio/                      default playlist (served as-is)
+public/vendor/                     the ID3 reader (classic script)
+docs/                              this guide, the user guide, technical details, the 2019 report
+```
+
+Tests sit next to the code they cover, as `*.test.js`.
+
+## How the code fits together
+
+`src/main.js` is the composition root. It creates the `Player`, wraps its AnalyserNode in an `AudioAnalyser`, starts the `Visualizer`, builds the control panel and binds the keyboard shortcuts. Modules get the shared objects they work with (settings, analyser, view) as constructor arguments instead of through globals.
+
+The audio data flows like this:
+
+```text
+Track (Blob)
+  → wavesurfer.js plays it through an AnalyserNode
+  → on every 'audioprocess' event (once per animation frame while playing),
+    AudioAnalyser.update() refreshes fft, tdd and peaks
+  → on every animation frame, the Visualizer reads them to move the bars, wave lines and lights
+```
+
+The peak decay is scaled by the time since the previous update (`decayOver()` in `src/audio/peaks.js`), so the bars fall back at the same speed at any frame rate. The *PeaksDecreasingRate* values stay in their 2019 unit, a factor per 1/172 s step; see [technical details](technical-details.md#the-web-audio-api).
+
+### Settings
+
+[`src/settings.js`](../src/settings.js) creates the one mutable settings object. The dat.GUI control panel edits it in place, and the presets in [`src/gui/presets.js`](../src/gui/presets.js) use its property names as keys.
+
+- Values used on every frame (bar scales, bounce speed, peak threshold and decay) are read straight from `settings`.
+- The others (smoothing, volume, light colors and intensities, side rendering, wave color) are pushed to the analyser, the player and the scene by `applySettings()` in `src/main.js`. The panel calls it after every change.
+- To change settings from code, call `updateSettings(values)` in `src/main.js`. It applies the values and refreshes the panel.
+
+Static values that never change at runtime (geometry sizes, camera, particle counts, FFT size, the default playlist) belong in [`src/config.js`](../src/config.js).
+
+To add a control:
+
+1. Add the setting and its default value to `createSettings()`.
+2. Add a controller for it in [`src/gui/control-panel.js`](../src/gui/control-panel.js). Add `.onChange(onChange)` if the value has to be pushed through `applySettings()`.
+3. Read it in the frame loop, or apply it in `applySettings()` / `Visualizer.applySettings()`.
+4. Add it to the presets that should set it. A preset without the key leaves the value unchanged.
+
+### The player
+
+[`src/player/`](../src/player/) is split by responsibility:
+
+- `Playlist` holds the tracks and the navigation rules (next, previous, shuffle, repeat). It knows nothing about the DOM or audio, so it is unit-tested.
+- `track-loader.js` fetches the default playlist, reads dropped files and folders, and reads ID3 tags.
+- `PlayerView` does all the DOM work.
+- `Player` connects them to wavesurfer.js.
+
+To change the default playlist, put the MP3 files in `public/audio/` and list their names in `DEFAULT_TRACKS` in `src/config.js`. They load in that order.
+
+### Vendored script
+
+The ID3 tag reader is a classic script in `public/vendor/`, not an npm package. `index.html` loads it before the app module, with the `vite-ignore` attribute so Vite doesn't try to bundle it. The app reaches it only through [`src/vendor/legacy-globals.js`](../src/vendor/legacy-globals.js), so replacing it later touches one file. Don't edit the vendored file.
+
+## Constraints
+
+- **The scene reproduces three.js r107 rendering on current three.js.** It was tuned in 2019 on r107, so a few settings keep that look. Keep them when you add scene objects:
+  - color management is off and the output color space is `LinearSRGBColorSpace` (`src/visualizer/visualizer.js`);
+  - `MeshStandardMaterial`s use r107's defaults, roughness 0.5 and metalness 0.5 (`STANDARD_MATERIAL` in `src/config.js`);
+  - point lights have no falloff (`decay = 0`) and their intensity is multiplied by π (`SPIRAL_SPHERES.legacyIntensityScale`);
+  - the double-sided transparent pole spheres draw in a single pass (`forceSinglePass`).
+- **wavesurfer.js stays on 6.x.** Version 7 dropped the WebAudio backend and its `AnalyserNode`, which the visualizer reads. Moving to it means routing the media element through our own `AudioContext` and analyser.
+- **dat.gui 0.7.9 and Font Awesome 4.7 are the last releases.** Font Awesome 5+ renamed the icon classes, and lil-gui (dat.gui's successor) has no saved presets.
+- **Refactors must keep the scene visually identical.** The order in which scene objects are created affects how transparent objects are drawn.
+- **dat.GUI dropdowns return their values as strings.** Convert them before passing them to three.js (see the side rendering control).
+
+## Testing
+
+`npm test` runs Vitest in Node on `src/**/*.test.js`. The tests cover the pure logic:
+
+- the peak envelope and its frame-rate-independent decay (`src/audio/peaks.js`),
+- the playlist rules (`src/player/playlist.js`),
+- the bar placement, compared with the original 2019 algorithm on all 1,008 faces of the sphere, and the face order, compared with values recorded on three.js r107 (`src/visualizer/bar-layout.js`),
+- which dropped files are accepted (`src/player/track-loader.js`),
+- the random and time-formatting helpers (`src/utils/`).
+
+Rendering, audio playback and the DOM have no automated tests. After changing them, check in the browser with `npm run dev`: play, skip and remove tracks, drop a file and a folder, try each control panel preset and the keyboard shortcuts, and watch the console for errors.
+
+## CI and deployment
+
+[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs `npm ci`, lint, the format check, the tests and the build on pull requests, on pushes to `master` and on manual runs. Pushes to `master` then publish `dist/` to GitHub Pages.
+
+One-time setup: in the repository's *Settings → Pages → Build and deployment*, set *Source* to *GitHub Actions*.
+
+Vite builds with `base: './'`, so the site works from any sub-path, such as GitHub Pages' `/Web-Audio-Visualizer-IG/`. Prettier skips Markdown files and `public/` (see `.prettierignore`).
