@@ -1,0 +1,91 @@
+# User guide
+
+How to use the [live demo](https://johnnymd.github.io/Web-Audio-Visualizer-IG). It works best in Chrome; see [browser support](project-report.md#supported-browsers).
+
+![The player and the visualizer, with the controls annotated](../src/assets/controls-help.png)
+
+## Playing music
+
+The page starts with a default playlist and plays the first track as soon as it has downloaded. The other tracks keep loading in the background, in playlist order.
+
+If the first track stays silent, click anywhere on the page or press Play. Browsers keep audio paused until you interact with the page.
+
+### Adding your own music
+
+Drag and drop MP3 files, or whole folders, anywhere on the page. A *Drag & Drop Audio Files Here* banner appears while you drag. Only MP3 files are added; other files are ignored.
+
+Dropped files load much faster than the default tracks, because they are read from your computer instead of being downloaded.
+
+### The player bar
+
+| Control | What it does |
+| --- | --- |
+| Waveform | Shows the whole track. Click it to jump to that point. |
+| Previous / Next | The track before or after the current one, wrapping around the playlist. In shuffle mode, Previous goes back to the track played before, and Next picks a random one. |
+| Play, Pause, Stop | Pause also resumes. |
+| Shuffle | Plays the tracks in random order. |
+| Repeat | Cycles *Repeat Off* → *Repeat All* → *Repeat Current* (marked with a small 1). With repeat off, playback stops after the last track. |
+| Track title | Shows or hides the playlist (also the `P` key). |
+
+In the playlist, click a track to play it, or its `×` to remove it. Removing the track that is playing starts the next one.
+
+## Moving the camera
+
+Use the mouse, the touchpad or a touchscreen:
+
+- drag to orbit around the sphere,
+- scroll or pinch to zoom (try zooming in),
+- right-drag (or a two-finger drag) to pan.
+
+Zooming out stops at the edge of the particle-free space around the sphere. The `ZOOM-OUT switch ON/OFF` button in the control panel lifts that limit so you can see the scene from far away; press it again to bring the camera back.
+
+## The control panel
+
+Click *Open Controls* at the top right. Every change shows up immediately.
+
+| Folder | Control | What it does |
+| --- | --- | --- |
+| | SET DEFAULT | Applies the *BasicPreset* values and moves the camera back to its starting point. |
+| Audio | Smoothness | How much each frame of frequency data is averaged with the previous ones (0 = no averaging). |
+| | PeaksThresholdUpdate | Each bar's height is the current level of its frequency relative to a remembered peak. This sets how easily the peak jumps up to the current level. |
+| | PeaksDecreasingRate | How fast the peak falls back when it doesn't jump (1 = never). |
+| | Change Audio Volume | Playback volume. |
+| Colors and Light | Change Wave Lines Colors (Random) | Picks a random color for the wave lines (also the `1` key). |
+| | Wave Color | Picks the wave line color. |
+| | Bounce Speed | How far the pole spheres' stripes and lights move with the audio level. |
+| | North / South Light Color, Intensity | The point lights inside the two pole spheres, which light the bars. |
+| | Set Side Rendering (Material) | Which faces of the pole spheres are drawn: front, back or both. |
+| Cubes/Bars | cubeScale_L, cubeScale_l | Size of the bars across their two other sides. |
+| | cubeScale_h | Base height of the bars; the music adds to it. |
+| | ZOOM-OUT switch ON/OFF | See [Moving the camera](#moving-the-camera). |
+
+The [technical details](technical-details.md#the-web-audio-api) explain the peak settings precisely.
+
+### Presets
+
+The row at the top of the panel switches between presets, and saves the current values as a new one. If you find a setup you like, save it, or take a screenshot.
+
+| Preset | Values |
+| --- | --- |
+| Default | The look the page starts with. |
+| BasicPreset | Neutral bar sizes and a peak level that follows the music closely. SET DEFAULT applies these values. |
+| RockPreset | The same as *Default*, but keeps the current wave color. |
+| RocketPreset, Rocket_2_Preset | *BasicPreset* with a very low peak threshold, so the bars shoot far out of the sphere. *Rocket_2* also changes the bar sizes. |
+
+*RocketPreset* was found by chance while playing with the controls. Try the presets while music is playing.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `P` | Show or hide the playlist. |
+| `Esc` | Close the playlist and the control panel. |
+| `1` | Random wave line color. |
+
+Shortcuts are ignored while you type in a text field.
+
+## Other things on the page
+
+- The performance monitor at the top left shows frames per second. Click it to switch to milliseconds per frame or memory use.
+- The help icon opens a page with the annotated screenshot above.
+- If something goes wrong, reload the page.
