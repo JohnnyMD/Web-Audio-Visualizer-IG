@@ -10,7 +10,7 @@ It started as the 2019 final project of the Interactive Graphics course at La Sa
 
 ## Features
 
-- A default playlist that starts playing right away; drag and drop your own MP3 files or folders to add them.
+- A default playlist that starts playing right away; drag and drop your own music files (MP3, FLAC, WAV, M4A, OGG) or folders to add them.
 - Playlist with shuffle, repeat (all or one track) and a clickable waveform to seek.
 - Control panel to tune how the bars react, the colors, the lights and the bar shapes, with presets.
 - Free camera: drag to orbit, scroll or pinch to zoom.
