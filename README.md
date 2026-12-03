@@ -6,7 +6,7 @@ A 3D audio visualizer built with [three.js](https://threejs.org/) into a [Web Au
 
 It started as the 2019 final project of the Interactive Graphics course at La Sapienza - University of Rome, and was restructured in 2026 as ES modules built with Vite.
 
-![The player and the visualizer, with the controls annotated](src/assets/controls-help.png)
+![The visualizer sphere reacting to music: red bars of varying length radiate from a sphere, with wave lines through its center](docs/images/screenshot.png)
 
 ## Features
 
@@ -30,7 +30,11 @@ Tests, linting, the production build and deployment are covered in the [developm
 
 ## Documentation
 
-- [User guide](docs/user-guide.md): the player, the control panel and its presets, the shortcuts.
+- [User guide](docs/user-guide.md): the player, the control panel and its presets, the shortcuts, with an annotated screenshot.
 - [Development guide](docs/development.md): commands, project structure, how the code fits together, CI and deployment.
 - [Technical details](docs/technical-details.md): how the audio analysis drives the 3D scene.
 - [Project report (2019)](docs/project-report.md): the original course report, with the project's theme and how it meets the course requirements.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The music in `public/audio/` belongs to its artists and isn't covered by it.
