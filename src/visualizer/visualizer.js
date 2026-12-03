@@ -6,6 +6,7 @@ import Stats from 'stats.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CAMERA, CONTROLS, FOG, NO_PARTICLE_SPACE } from '../config.js';
+import { PausableClock } from '../utils/pausable-clock.js';
 import { MainSphere } from './main-sphere.js';
 import { Particles } from './particles.js';
 import { SpiralSpheres } from './spiral-spheres.js';
@@ -31,6 +32,15 @@ export class Visualizer {
   constructor(container, { analyser, settings }) {
     this.analyser = analyser;
     this.settings = settings;
+
+    /**
+     * Drives the slow turning of the sphere and the particles, which doesn't
+     * follow the music. It stops while the system asks for reduced motion.
+     * @const {!PausableClock}
+     */
+    this.clock = new PausableClock();
+    /** @const {!MediaQueryList} */
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     this.camera = new THREE.PerspectiveCamera(
       CAMERA.fov,
@@ -85,9 +95,16 @@ export class Visualizer {
     window.addEventListener('resize', () => this.#resize());
   }
 
-  /** Starts the render loop. */
+  /**
+   * Starts the render loop. It stops while the page is hidden, such as in a
+   * background tab, and starts again when the page is shown.
+   */
   start() {
-    this.renderer.setAnimationLoop(() => this.#frame());
+    const loop = () => this.#frame();
+    this.renderer.setAnimationLoop(loop);
+    document.addEventListener('visibilitychange', () => {
+      this.renderer.setAnimationLoop(document.hidden ? null : loop);
+    });
   }
 
   /**
@@ -125,7 +142,7 @@ export class Visualizer {
   /** Renders one frame, updating every scene element from the audio data. */
   #frame() {
     const { analyser, settings } = this;
-    const time = Date.now() * 0.001;
+    const time = this.clock.read(Date.now() * 0.001, this.reducedMotion.matches);
     let tddAverage = 1.0;
 
     this.mainSphere.updateBars(analyser.peaks, analyser.fft, settings);
