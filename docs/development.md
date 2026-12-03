@@ -125,3 +125,7 @@ Rendering, audio playback and the DOM have no automated tests. After changing th
 One-time setup: in the repository's *Settings → Pages → Build and deployment*, set *Source* to *GitHub Actions*.
 
 Vite builds with `base: './'`, so the site works from any sub-path, such as GitHub Pages' `/Web-Audio-Visualizer-IG/`. Prettier skips Markdown files and `public/` (see `.prettierignore`).
+
+### Dependency updates
+
+[`.github/dependabot.yml`](../.github/dependabot.yml) opens weekly pull requests for npm packages and GitHub Actions; minor and patch updates of the dev tools come grouped in one PR. CI checks each one, but a three.js update also needs a look at the scene, since the r107 look depends on the settings listed under [Constraints](#constraints). wavesurfer.js major updates are ignored: v7 has no WebAudio backend.
