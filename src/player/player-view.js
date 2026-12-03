@@ -16,6 +16,16 @@ import { RepeatMode } from './playlist.js';
  */
 const isActivationKey = (event) => event.key === 'Enter' || event.key === ' ';
 
+/**
+ * How long the drop zone stays up without a `dragover`, in milliseconds.
+ * Browsers repeat `dragover` at least every ~550 ms while a drag hovers, so
+ * a longer silence means the drag ended without a `dragleave`.
+ */
+const DRAG_IDLE_TIMEOUT = 1000;
+
+/** How long a notice stays on screen, in milliseconds. */
+const NOTICE_DURATION = 6000;
+
 /** The text shown in place of the track title while the playlist is empty. */
 const EMPTY_MESSAGE = 'There are no tracks loaded in the player.';
 
@@ -51,6 +61,9 @@ export class PlayerView {
     this.currentTime = $('#current');
     this.totalTime = $('#total');
     this.dropZone = $('#drop-zone');
+    this.notice = $('#notice');
+    /** The timer that hides the notice. */
+    this.noticeTimer = 0;
     this.buttons = {
       previous: $('#previous-button'),
       play: $('#play-button'),
@@ -140,32 +153,55 @@ export class PlayerView {
    * Shows the drop zone while files are dragged over the page, and reports
    * the dropped files.
    *
+   * The whole document is the drop target; the drop zone is only a banner
+   * that ignores the pointer. A drop on an element that just appeared under
+   * the pointer is cancelled by the browser if that element hasn't had a
+   * `dragover` yet, which made every other quick drop get lost.
+   *
    * @param {function(!DataTransfer): void} onDrop Called with the data of
    *     each drop.
    */
   bindDropZone(onDrop) {
     const { dropZone } = this;
-    const stop = (event) => {
-      event.stopPropagation();
-      event.preventDefault();
+    // dragenter and dragleave fire for every element crossed on the way, so
+    // count them to know when the drag has left the page.
+    let depth = 0;
+    let idleTimer = 0;
+    const hide = () => {
+      depth = 0;
+      clearTimeout(idleTimer);
+      dropZone.classList.add('hidden');
     };
-
-    document.addEventListener('dragover', (event) => {
-      stop(event);
+    const show = () => {
       dropZone.classList.remove('hidden');
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(hide, DRAG_IDLE_TIMEOUT);
+    };
+    // Only drags that carry files, not text or links dragged inside the page.
+    const hasFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+
+    document.addEventListener('dragenter', (event) => {
+      if (!hasFiles(event)) return;
+      depth++;
+      show();
     });
-    dropZone.addEventListener('dragleave', (event) => {
-      stop(event);
-      dropZone.classList.add('hidden');
+    document.addEventListener('dragleave', (event) => {
+      if (!hasFiles(event)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) hide();
     });
-    dropZone.addEventListener('dragover', (event) => {
-      stop(event);
+    document.addEventListener('dragover', (event) => {
+      if (!hasFiles(event)) return;
+      // Accept the drop anywhere on the page.
+      event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
+      show();
     });
-    dropZone.addEventListener('drop', (event) => {
-      stop(event);
+    document.addEventListener('drop', (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      hide();
       onDrop(event.dataTransfer);
-      dropZone.classList.add('hidden');
     });
   }
 
@@ -261,6 +297,19 @@ export class PlayerView {
     button.setAttribute('aria-label', REPEAT_TITLES[mode]);
     // The small "1" badge marks "repeat current track".
     button.querySelector('span').style.display = mode === RepeatMode.ONE ? 'inline' : '';
+  }
+
+  /**
+   * Shows a short message over the scene for a few seconds. Screen readers
+   * announce it.
+   *
+   * @param {string} message The text to show.
+   */
+  showNotice(message) {
+    this.notice.textContent = message;
+    this.notice.classList.remove('hidden');
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => this.notice.classList.add('hidden'), NOTICE_DURATION);
   }
 
   /** Shows the playlist, or hides it if it is open. */
