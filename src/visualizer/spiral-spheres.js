@@ -62,6 +62,10 @@ export class SpiralSpheres {
     this.southLight.color.set(settings.southLightColor);
     this.northLight.intensity = settings.northLightIntensity;
     this.southLight.intensity = settings.southLightIntensity;
-    this.material.side = settings.spiralSide;
+    if (this.material.side !== settings.spiralSide) {
+      this.material.side = settings.spiralSide;
+      // The side is compiled into the shader (normal flipping for back faces).
+      this.material.needsUpdate = true;
+    }
   }
 }

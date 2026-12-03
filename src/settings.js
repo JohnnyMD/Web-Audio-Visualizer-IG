@@ -12,13 +12,16 @@ import { DoubleSide } from 'three';
 export function createSettings() {
   return {
     // Audio
+    /** AnalyserNode smoothingTimeConstant (0 = immediate). */
     smoothing: 0,
+    /** See audio/peaks.js. */
     peakThreshold: -55.5,
     peakDecay: 1,
     volume: 1,
 
     // Colors and light
     waveColor: 0xfc0000,
+    /** Scales the audio level into the spiral texture offset and the light bounce. */
     bounceSpeed: 0.23,
     northLightColor: '#FC0000',
     southLightColor: '#FC0000',

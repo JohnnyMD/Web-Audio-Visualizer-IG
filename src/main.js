@@ -5,6 +5,7 @@ import './styles/player.css';
 import { AudioAnalyser } from './audio/analyser.js';
 import { AUDIO, DEFAULT_TRACKS } from './config.js';
 import { createControlPanel } from './gui/control-panel.js';
+import { RESET_VALUES } from './gui/presets.js';
 import { bindKeyboardShortcuts } from './input/keyboard.js';
 import { Player } from './player/player.js';
 import { PlayerView } from './player/player-view.js';
@@ -40,24 +41,20 @@ function start(audioContext) {
     visualizer.applySettings(settings);
   }
 
-  function randomWaveColor() {
-    settings.waveColor = randomHexColor();
+  /** Changes settings from code (not from the GUI) and keeps the GUI in sync. */
+  function updateSettings(values) {
+    Object.assign(settings, values);
     applySettings();
+    gui.updateDisplay();
   }
+
+  const randomWaveColor = () => updateSettings({ waveColor: randomHexColor() });
 
   const gui = createControlPanel(settings, {
     onChange: applySettings,
     actions: {
       reset() {
-        analyser.smoothing = 0;
-        player.wavesurfer.setVolume(1);
-        Object.assign(settings, {
-          peakThreshold: 10,
-          peakDecay: 0.96,
-          barScaleX: 0,
-          barScaleY: 0,
-          barScaleZ: 0,
-        });
+        updateSettings(RESET_VALUES);
         visualizer.resetCamera();
       },
       randomWaveColor,

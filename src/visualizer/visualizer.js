@@ -1,7 +1,7 @@
 import Stats from 'stats.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CAMERA, CONTROLS, FOG, NO_PARTICLE_SPACE, SPIRAL_SPHERES } from '../config.js';
+import { CAMERA, CONTROLS, FOG, NO_PARTICLE_SPACE } from '../config.js';
 import { MainSphere } from './main-sphere.js';
 import { Particles } from './particles.js';
 import { SpiralSpheres } from './spiral-spheres.js';
@@ -111,7 +111,7 @@ export class Visualizer {
       this.waveLines.update(analyser.tdd);
     }
 
-    this.spiralSpheres.update(SPIRAL_SPHERES.bounceSpeed * tddAverage);
+    this.spiralSpheres.update(settings.bounceSpeed * tddAverage);
     this.mainSphere.update(time);
     this.particles.update(time);
 
