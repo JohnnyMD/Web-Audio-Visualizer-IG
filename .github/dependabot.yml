@@ -1,0 +1,22 @@
+# Weekly update PRs for npm packages and GitHub Actions. CI checks each one;
+# three.js updates still need a visual check (see docs/development.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Lint, format, test and build tools in one PR.
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # wavesurfer.js 7 has no WebAudio backend, which the analyser needs (#3).
+      - dependency-name: wavesurfer.js
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
