@@ -1,9 +1,12 @@
 /**
- * dat.GUI preset definitions (the format produced by the GUI's gear button).
- * Keys inside "remembered" match the properties of the settings object.
+ * @fileoverview The dat.GUI presets, in the format the panel's gear button
+ * saves. The keys inside `remembered` match the properties of `Settings`.
  */
-const SIDE_DOUBLE = 2; // THREE.DoubleSide
 
+/** The value of `THREE.DoubleSide`, as the presets store it. */
+const SIDE_DOUBLE = 2;
+
+/** The light and pole sphere values that every preset shares. */
 const LIGHTS = {
   northLightColor: '#FC0000',
   southLightColor: '#FC0000',
@@ -12,6 +15,10 @@ const LIGHTS = {
   spiralSide: SIDE_DOUBLE,
 };
 
+/**
+ * The values of "BasicPreset", also applied by SET DEFAULT: bars at their
+ * base size and peaks that decay.
+ */
 const BASIC = {
   smoothing: 0,
   peakThreshold: 10,
@@ -24,6 +31,10 @@ const BASIC = {
   barScaleZ: 0,
 };
 
+/**
+ * The values of "RockPreset": smaller bars and peaks that never decay.
+ * "Default" adds the red wave color.
+ */
 const ROCK = {
   smoothing: 0,
   peakThreshold: -55.5,
@@ -36,9 +47,10 @@ const ROCK = {
   barScaleZ: -1.19,
 };
 
-/** Values applied by the "SET DEFAULT" button. */
+/** The values the SET DEFAULT button applies. */
 export const RESET_VALUES = BASIC;
 
+/** The presets loaded into the control panel (the dat.GUI `load` option). */
 export const PRESETS = {
   preset: 'Default',
   closeOnTop: true,

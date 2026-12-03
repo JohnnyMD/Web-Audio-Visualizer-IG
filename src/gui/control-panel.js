@@ -1,15 +1,27 @@
+/**
+ * @fileoverview The dat.GUI control panel.
+ */
+
 import { GUI } from 'dat.gui';
 import { BackSide, DoubleSide, FrontSide } from 'three';
 import { PRESETS } from './presets.js';
 
+/** @typedef {import('../settings.js').Settings} Settings */
+
 /**
- * Builds the dat.GUI control panel bound to `settings`.
+ * Builds the control panel, bound to the settings.
  *
- * @param {object} settings see settings.js; edited in place by the GUI
- * @param {object} options
- * @param {() => void} options.onChange called after any setting changes
- * @param {{ reset: () => void, randomWaveColor: () => void, toggleZoomOut: () => void }} options.actions
- * @returns {GUI}
+ * The panel starts closed, with the "Default" preset applied.
+ *
+ * @param {!Settings} settings The settings, edited in place by the panel.
+ * @param {!Object} options The panel's callbacks.
+ * @param {function(): void} options.onChange Called after a change to a
+ *     setting that `applySettings()` pushes to the scene and the player
+ *     (smoothing, volume, colors, light intensities and side rendering).
+ * @param {{reset: function(): void, randomWaveColor: function(): void,
+ *     toggleZoomOut: function(): void}} options.actions The actions of the
+ *     panel's buttons.
+ * @return {!GUI} The control panel.
  */
 export function createControlPanel(settings, { onChange, actions }) {
   const gui = new GUI({
