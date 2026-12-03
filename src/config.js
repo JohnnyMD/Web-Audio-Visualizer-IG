@@ -32,6 +32,15 @@ export const CONTROLS = {
   zoomSpeed: 0.55,
 };
 
+/**
+ * `MeshStandardMaterial` defaults of three.js r107, which the scene was tuned with
+ * (current three.js defaults to roughness 1 and metalness 0).
+ */
+export const STANDARD_MATERIAL = {
+  roughness: 0.5,
+  metalness: 0.5,
+};
+
 /** The bars ("cubes") placed on every face of the main sphere. */
 export const BARS = {
   size: 8,
@@ -49,7 +58,12 @@ export const SPIRAL_SPHERES = {
   radius: 16,
   widthSegments: 64,
   heightSegments: 64,
-  lightDecay: 2,
+  /**
+   * The scene was tuned with three.js r107 "legacy" lights: no distance falloff
+   * and irradiance multiplied by PI. Current three.js reproduces that with
+   * `decay = 0` and the intensity multiplied by this factor.
+   */
+  legacyIntensityScale: Math.PI,
 };
 
 /** Spline lines drawing the time-domain waveform between the two poles. */
@@ -81,6 +95,14 @@ export const AUDIO = {
    * The analyser's fftSize is this value times the channel count.
    */
   fftSize: 2 * SPHERE.widthSegments * 2 * SPHERE.heightSegments,
+  /**
+   * The peak decay setting is a factor per step of this many steps per second:
+   * the cadence of the 256-sample audio blocks of wavesurfer.js 1.0.16, which
+   * the presets were tuned with (44,100 Hz / 256).
+   */
+  peakDecayStepsPerSecond: 44100 / 256,
+  /** Longest gap between two analyser updates that the peaks decay over (seconds). */
+  maxPeakDecayInterval: 0.1,
 };
 
 /** Waveform strip of the player. */
@@ -90,6 +112,8 @@ export const WAVESURFER = {
   height: 30,
   waveColor: '#588efb',
   progressColor: '#f043a4',
+  /** Redraw the waveform when the window is resized. */
+  responsive: true,
 };
 
 /** Default playlist, served from `public/audio/`. */

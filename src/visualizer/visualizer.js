@@ -1,11 +1,13 @@
 import Stats from 'stats.js';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CAMERA, CONTROLS, FOG, NO_PARTICLE_SPACE } from '../config.js';
 import { MainSphere } from './main-sphere.js';
 import { Particles } from './particles.js';
 import { SpiralSpheres } from './spiral-spheres.js';
 import { WaveLines } from './wave-lines.js';
+
+THREE.ColorManagement.enabled = false;
 
 /**
  * Owns the Three.js renderer, camera, controls and scene, and drives every
@@ -28,13 +30,15 @@ export class Visualizer {
     );
     this.camera.position.z = NO_PARTICLE_SPACE;
 
-    // Note: r107 has no physically correct lights by default; the look depends on that.
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
       depth: true,
       powerPreference: 'high-performance',
     });
+    // The colors were picked without color management (three.js r107):
+    // keep them as plain sRGB values, written to the canvas unconverted.
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     container.appendChild(this.renderer.domElement);

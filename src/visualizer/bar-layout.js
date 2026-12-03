@@ -22,3 +22,26 @@ export function barPlacement(a, b, c, { radius, offset, poleShrink }) {
 
   return { position, baseScale };
 }
+
+/**
+ * The triangles of an indexed geometry as vertex triples, in index order.
+ * For a sphere this is the face order of the old `THREE.Geometry` (three.js
+ * r107), which keeps bar `i` on FFT bin `i`.
+ *
+ * @param {{ index: { array: ArrayLike<number> }, attributes: { position: { getX(i: number): number, getY(i: number): number, getZ(i: number): number } } }} geometry
+ */
+export function geometryFaces(geometry) {
+  const { position } = geometry.attributes;
+  const index = geometry.index.array;
+  const vertex = (i) => ({
+    x: position.getX(index[i]),
+    y: position.getY(index[i]),
+    z: position.getZ(index[i]),
+  });
+
+  const faces = [];
+  for (let i = 0; i < index.length; i += 3) {
+    faces.push([vertex(i), vertex(i + 1), vertex(i + 2)]);
+  }
+  return faces;
+}

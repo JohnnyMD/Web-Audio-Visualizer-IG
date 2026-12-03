@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import stripesTextureUrl from '../assets/stripes-alpha.png';
-import { SPHERE, SPIRAL_SPHERES } from '../config.js';
+import { SPHERE, SPIRAL_SPHERES, STANDARD_MATERIAL } from '../config.js';
 
 /**
  * Two alpha-textured spheres at the poles of the main sphere, each with a
@@ -13,7 +13,7 @@ export class SpiralSpheres {
    * @param {object} settings see settings.js
    */
   constructor(parent, settings) {
-    const { radius, widthSegments, heightSegments, lightDecay } = SPIRAL_SPHERES;
+    const { radius, widthSegments, heightSegments } = SPIRAL_SPHERES;
 
     const alphaMap = new THREE.TextureLoader().load(stripesTextureUrl);
     alphaMap.magFilter = THREE.NearestFilter;
@@ -21,11 +21,15 @@ export class SpiralSpheres {
     alphaMap.repeat.y = 1;
 
     this.material = new THREE.MeshStandardMaterial({
+      ...STANDARD_MATERIAL,
       side: settings.spiralSide,
       color: 0x000000,
       transparent: true,
       alphaTest: 0.5,
       alphaMap,
+      // Keep one draw per sphere: current three.js would otherwise draw the back
+      // and front faces of double-sided transparent meshes in two passes.
+      forceSinglePass: true,
     });
 
     const geometry = new THREE.SphereGeometry(radius, widthSegments, heightSegments);
@@ -40,10 +44,10 @@ export class SpiralSpheres {
     this.north.position.y -= SPHERE.radius;
     this.north.rotation.x = Math.PI;
 
-    this.northLight = new THREE.PointLight(settings.northLightColor, settings.northLightIntensity);
-    this.northLight.decay = lightDecay;
-    this.southLight = new THREE.PointLight(settings.southLightColor, settings.southLightIntensity);
-    this.southLight.decay = lightDecay;
+    // No distance falloff, as with the r107 legacy lights (see SPIRAL_SPHERES).
+    this.northLight = new THREE.PointLight(settings.northLightColor, 0, 0, 0);
+    this.southLight = new THREE.PointLight(settings.southLightColor, 0, 0, 0);
+    this.applySettings(settings);
 
     // The lights live in their sphere's local frame (see update()).
     this.north.add(this.northLight);
@@ -60,8 +64,8 @@ export class SpiralSpheres {
   applySettings(settings) {
     this.northLight.color.set(settings.northLightColor);
     this.southLight.color.set(settings.southLightColor);
-    this.northLight.intensity = settings.northLightIntensity;
-    this.southLight.intensity = settings.southLightIntensity;
+    this.northLight.intensity = settings.northLightIntensity * SPIRAL_SPHERES.legacyIntensityScale;
+    this.southLight.intensity = settings.southLightIntensity * SPIRAL_SPHERES.legacyIntensityScale;
     if (this.material.side !== settings.spiralSide) {
       this.material.side = settings.spiralSide;
       // The side is compiled into the shader (normal flipping for back faces).

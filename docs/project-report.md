@@ -48,13 +48,13 @@ The 2026 restructure was checked in a current version of Chrome.
 
 > <u>**REQUIREMENTS**</u>: **You can use «basic» WebGL or advanced libraries, such as [ThreeJS](http://threejs.org/) or [Babylon](http://babylonjs.com/) or others (in this case they must be approved).**
 
-The project is based on **[ThreeJS](http://threejs.org/)** JavaScript 3D library (r107, with a default WebGL renderer).
+The project is based on **[ThreeJS](http://threejs.org/)** JavaScript 3D library (r107 in 2019, r187 since 2026, with a default WebGL renderer).
 
-The project also makes use of other additional JavaScript libraries (installed from npm, except Wavesurfer.JS and the ID3 reader, which are kept in `public/vendor/`), like:
+The project also makes use of other additional JavaScript libraries (installed from npm, except the ID3 reader, which is kept in `public/vendor/`), like:
 
 - [Stats.JS](https://github.com/mrdoob/stats.js/)  -  Performance Monitor for JavaScript (*FPS* - # of rendered frames in the last second, *MS* - time for one frame rendering, *MB* - allocated memory);
 - [dat.GUI](https://github.com/dataarts/dat.gui)  -  Lightweight controller library for JavaScript. Used for the application's GUI Control Panel design;
-- [Wavesurfer.JS](https://wavesurfer-js.org/) (1.0.16)  -  a customizable audio waveform visualization, built on top of [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) and [HTML5 Canvas](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API). Used for the <u>HTML5 audio player</u> core design and functionalities;
+- [Wavesurfer.JS](https://wavesurfer-js.org/) (1.0.16 in 2019, 6.6 since 2026)  -  a customizable audio waveform visualization, built on top of [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) and [HTML5 Canvas](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API). Used for the <u>HTML5 audio player</u> core design and functionalities;
 - [id3.js](https://github.com/43081j/id3)  -  JavaScript ID3 tag parser for audio files. Used by the <u>HTML5 audio player</u> to get the audio files metadata.
 
 ### - Models use Policy
@@ -81,7 +81,7 @@ Main objects included in the Project:
 
 *The Main Sphere* is created with a `THREE.MeshNormalMaterial()` and the set of *Cubes* on it with a (shared) `THREE.MeshStandardMaterial()` (using the `SphereGeometry()` and `BoxGeometry()` *Three.JS* geometries).
 
-*The Particle Systems* are created as `THREE.Points()` objects with the `THREE.PointsMaterial()`. The single points are firstly created as `THREE.Vector3()` objects and added as vertices to a simple `THREE.Geometry()`, shared by all the *Particle Systems*, which differ by their color and size.
+*The Particle Systems* are created as `THREE.Points()` objects with the `THREE.PointsMaterial()`. The single points are firstly created as `THREE.Vector3()` objects and added as vertices to a simple `THREE.BufferGeometry()`, shared by all the *Particle Systems*, which differ by their color and size.
 
 *The Spiral Spheres* are two almost identical meshes created from two sphere geometries with an **alpha texture** (particular *alphaMap* settings), animated by changing the texture offsets, are added to *The Main Sphere* hierarchical object with a **Point Light** inside each (*DoubleSide* *Rendering*  -  `THREE.MeshStandardMaterial()`).
 

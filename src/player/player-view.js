@@ -165,10 +165,6 @@ export class PlayerView {
   }
 
   /** The waveform strip is hidden while the player is disabled. */
-  get isWaveVisible() {
-    return this.wave.offsetParent !== null;
-  }
-
   showEmpty() {
     this.hidePlaylist();
     this.trackDescription.textContent = EMPTY_MESSAGE;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { BARS, SPHERE } from '../config.js';
-import { barPlacement } from './bar-layout.js';
+import { BARS, SPHERE, STANDARD_MATERIAL } from '../config.js';
+import { barPlacement, geometryFaces } from './bar-layout.js';
 
 /**
  * The (nearly invisible) main sphere with one bar on each of its faces.
@@ -14,7 +14,6 @@ export class MainSphere {
         transparent: true,
         flatShading: true,
         opacity: 0.001,
-        fog: false,
       }),
     );
 
@@ -34,22 +33,21 @@ export class MainSphere {
     geometry.translate(0, 0, -size / 2);
 
     const material = new THREE.MeshStandardMaterial({
+      ...STANDARD_MATERIAL,
       flatShading: true,
       transparent: true,
       opacity: BARS.opacity,
       fog: false,
     });
 
-    const { vertices, faces } = this.object.geometry;
     const origin = this.object.position;
 
-    return faces.map((face) => {
-      const { position, baseScale } = barPlacement(
-        vertices[face.a],
-        vertices[face.b],
-        vertices[face.c],
-        { radius: SPHERE.radius, offset: BARS.centroidOffset, poleShrink: BARS.poleShrink },
-      );
+    return geometryFaces(this.object.geometry).map(([a, b, c]) => {
+      const { position, baseScale } = barPlacement(a, b, c, {
+        radius: SPHERE.radius,
+        offset: BARS.centroidOffset,
+        poleShrink: BARS.poleShrink,
+      });
 
       const bar = new THREE.Mesh(geometry, material);
       bar.position.set(position.x, position.y, position.z);

@@ -27,9 +27,18 @@ function start(audioContext) {
   const view = new PlayerView();
   const player = new Player({ audioContext, view });
 
-  const analyser = new AudioAnalyser(player.analyserNode, { fftSize: AUDIO.fftSize });
-  // Fires for every processed audio block; the peak decay rate is tied to this cadence.
-  player.on('audioprocess', () => analyser.update(settings.peakThreshold, settings.peakDecay));
+  const analyser = new AudioAnalyser(player.analyserNode, AUDIO);
+  
+  // 'audioprocess' fires once per animation frame while a track plays. The
+  // peaks decay by the time since the previous update, capped so that resuming
+  // after a pause doesn't drop them at once.
+  let lastUpdate = performance.now();
+  player.on('audioprocess', () => {
+    const now = performance.now();
+    const elapsed = Math.min((now - lastUpdate) / 1000, AUDIO.maxPeakDecayInterval);
+    lastUpdate = now;
+    analyser.update(settings.peakThreshold, settings.peakDecay, elapsed);
+  });
 
   const visualizer = new Visualizer(document.getElementById('animate'), { analyser, settings });
   visualizer.start();
