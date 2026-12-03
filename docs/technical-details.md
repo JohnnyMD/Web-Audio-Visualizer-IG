@@ -9,7 +9,7 @@ The Audio Player of the project is based on and inspired by a *[Wavesurfer.JS](h
 The player lives in [`src/player/`](../src/player/):
 
 - `playlist.js`  -  the playlist state and the navigation rules (next, previous, shuffle, repeat), independent of the DOM;
-- `track-loader.js`  -  reads the ID3 tags of a file, loads the default playlist and handles drag and drop of files and folders;
+- `track-loader.js`  -  checks the audio format of a file, reads its ID3 tags (MP3) or guesses them from the file name, loads the default playlist and handles drag and drop of files and folders;
 - `player-view.js`  -  everything that touches the player's HTML;
 - `player.js`  -  connects the three above to the Wavesurfer playback engine.
 

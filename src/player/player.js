@@ -74,8 +74,37 @@ export class Player {
       onRemove: (index) => this.remove(index),
     });
     view.bindDropZone((dataTransfer) =>
-      readDroppedTracks(dataTransfer, (track) => this.add(track)),
+      readDroppedTracks(
+        dataTransfer,
+        (track) => this.add(track),
+        (file) => this.#reportUnplayable(file),
+      ),
     );
+  }
+
+  /** The names of dropped files that can't be played, not reported yet. */
+  #unplayable = [];
+
+  /**
+   * Collects a dropped audio file the browser can't play, and reports the
+   * files of one drop together in a notice.
+   *
+   * @param {!File} file The file.
+   */
+  #reportUnplayable(file) {
+    console.warn(`Skipped "${file.name}": this browser can't play it.`);
+    if (this.#unplayable.push(file.name) > 1) return;
+    // Files of one drop arrive one by one, folders asynchronously.
+    setTimeout(() => {
+      const names = this.#unplayable.splice(0);
+      const list =
+        names.length > 3
+          ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`
+          : names.join(', ');
+      this.view.showNotice(
+        `This browser can't play ${names.length === 1 ? 'this file' : `these ${names.length} files`}: ${list}`,
+      );
+    }, 300);
   }
 
   /**
@@ -199,7 +228,11 @@ export class Player {
   #bindWavesurferEvents() {
     const { wavesurfer, playlist, view } = this;
 
-    wavesurfer.on('error', (error) => console.warn(error));
+    wavesurfer.on('error', (error) => {
+      console.warn(error);
+      const track = playlist.currentTrack;
+      view.showNotice(`Could not play ${track ? `"${track.title}"` : 'this track'}.`);
+    });
 
     wavesurfer.on('ready', () => {
       wavesurfer.play();
