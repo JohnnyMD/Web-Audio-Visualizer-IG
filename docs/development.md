@@ -90,6 +90,8 @@ To add a control:
 - `PlayerView` does all the DOM work, including the ARIA state (`aria-pressed`, `aria-expanded`, `aria-current`) and the keyboard activation of the track title and the tracks. The player controls are `<button>`s styled to look like the original divs, and the closed playlist is `inert`, so its tracks leave the tab order.
 - `Player` connects them to wavesurfer.js.
 
+The Fullscreen button belongs to the player bar but not to the player: `src/main.js` wires it, and the `F` shortcut, to `src/utils/fullscreen.js`. It puts the whole page (`document.documentElement`) in fullscreen, so the control panel and the FPS meter, which live directly in `<body>`, stay visible, and the canvas follows through the window `resize` event. It stays enabled while the player is disabled, and is hidden where the browser has no fullscreen.
+
 To change the default playlist, put the audio files in `public/audio/` and list their names in `DEFAULT_TRACKS` in `src/config.js`. They load in that order.
 
 ### Vendored script
@@ -119,7 +121,7 @@ The ID3 tag reader is a classic script in `public/vendor/`, not an npm package. 
 - which keys trigger which shortcut, and when they are ignored (`src/input/keyboard.js`),
 - the random, time-formatting and clock helpers (`src/utils/`).
 
-Rendering, audio playback and the DOM have no automated tests. After changing them, check in the browser with `npm run dev`: play, skip and remove tracks, drop a file and a folder, try each control panel preset and the keyboard shortcuts, go through the player with `Tab`, `Enter` and `Space` only, and watch the console for errors. For layout changes, also check a phone-sized window with touch emulation in the browser's developer tools.
+Rendering, audio playback and the DOM have no automated tests. After changing them, check in the browser with `npm run dev`: play, skip and remove tracks, drop a file and a folder, try each control panel preset and the keyboard shortcuts, enter and leave fullscreen with the button, `F` and `Esc`, go through the player with `Tab`, `Enter` and `Space` only, and watch the console for errors. For layout changes, also check a phone-sized window with touch emulation in the browser's developer tools.
 
 ## CI and deployment
 

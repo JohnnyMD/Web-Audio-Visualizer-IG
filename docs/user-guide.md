@@ -89,7 +89,7 @@ The row at the top of the panel switches between presets, and saves the current 
 | `Space` | Play or pause. |
 | `←` / `→` | Move 5 seconds back or forward in the track. |
 | `P` | Show or hide the playlist. |
-| `Esc` | Close the playlist and the control panel. |
+| `Esc` | Close the playlist and the control panel. In fullscreen, the first `Esc` leaves fullscreen instead (the browser handles it); press it again to close them. |
 | `1` | Random wave line color. |
 | `F` | Enter or leave fullscreen. `Esc` also leaves it. |
 
@@ -99,7 +99,7 @@ Shortcuts are ignored while you type in a text field, and when you hold `Ctrl`, 
 
 `Tab` moves through the player buttons, the track title and, while the playlist is open, its tracks and their `×` buttons. `Enter` or `Space` presses the focused control: the track title opens the playlist, and a track starts playing. When a control has the focus, `Space` presses it instead of playing or pausing.
 
-The buttons have labels for screen readers, and Shuffle and Repeat announce their state.
+The buttons have labels for screen readers, and Shuffle, Repeat and Fullscreen announce their state.
 
 ## Reduced motion
 
