@@ -1,6 +1,6 @@
 # Music credits
 
-The default playlist is made of tracks from the [Free Music Archive](https://freemusicarchive.org) (FMA), used under the Creative Commons licences listed below. They are not covered by the project's MIT License. The files are unchanged, apart from their file names.
+The default playlist is made of tracks from the [Free Music Archive](https://freemusicarchive.org) (FMA), used under the Creative Commons licences listed below. They are not covered by the project's MIT License. The files were renamed and re-encoded from 320 to 192 kbps MP3 to download faster; embedded cover images were removed. The music is otherwise unchanged.
 
 | Track | Artist | Licence | Source |
 | --- | --- | --- | --- |
@@ -16,4 +16,4 @@ The default playlist is made of tracks from the [Free Music Archive](https://fre
 
 "Hachiko (The Faithtful Dog)" is shared under CC BY-SA 3.0: if you adapt it, share your adaptation under the same licence. "House Of The Rising Sun" by HoliznaCC0 is dedicated to the public domain; it is credited here as a courtesy.
 
-When you add a track to the default playlist, add a row here. Use only CC0, CC BY or CC BY-SA music: NC (non-commercial) and ND (no derivatives) licences don't fit an MIT-licensed project or a visualizer synced to the music.
+When you add a track to the default playlist, add a row here, and encode it as 192 kbps MP3 without cover art, for example with `lame -b 192` (add `--mp3input` for an MP3 source). The bars only read frequencies up to about 11 kHz, so a higher bitrate makes the download slower with almost no visible difference. Use only CC0, CC BY or CC BY-SA music: NC (non-commercial) and ND (no derivatives) licences don't fit an MIT-licensed project or a visualizer synced to the music.
