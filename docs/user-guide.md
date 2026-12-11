@@ -99,6 +99,12 @@ The row at the top of the panel switches between presets, and saves the current 
 
 Shortcuts are ignored while you type in a text field, and when you hold `Ctrl`, `Alt` or `Cmd`, so browser shortcuts such as `Cmd+1` keep working.
 
+### Media keys
+
+The keyboard's media keys (Play/Pause, Previous, Next), headphone buttons and your system's media controls (the macOS *Now Playing* menu, the Windows media overlay, the lock screen on phones) control the player too, also while you are in another tab or app. They show the current track's title and artist. Previous and Next follow the playlist like the buttons, including shuffle, and the playlist keeps going from one track to the next while the page is in the background.
+
+The media keys start working once you have clicked or pressed a key on the page: browsers keep sound off until then. If another app or tab played music more recently, the system may send the keys there; press Play on the page to take them back.
+
 ### Using the player without a mouse
 
 `Tab` moves through the player buttons, the track title and, while the playlist is open, its tracks and their `×` buttons. `Enter` or `Space` presses the focused control: the track title opens the playlist, and a track starts playing. When a control has the focus, `Space` presses it instead of playing or pausing.

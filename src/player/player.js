@@ -5,6 +5,7 @@
 import WaveSurfer from 'wavesurfer.js';
 import defaultPicture from '../assets/song-icon.png';
 import { AUDIO_DIR, WAVESURFER } from '../config.js';
+import { MediaSession } from './media-session.js';
 import { Playlist } from './playlist.js';
 import { loadDefaultTracks, readDroppedTracks } from './track-loader.js';
 import { TrackStore, trackFromRecord } from './track-store.js';
@@ -79,6 +80,21 @@ export class Player {
      * @const {!WaveSurfer}
      */
     this.wavesurfer = WaveSurfer.create({ ...WAVESURFER, audioContext, container: view.wave });
+
+    /**
+     * The system's media controls (media keys, headphone buttons, lock
+     * screen), which work while the page is in the background.
+     * @const {!MediaSession}
+     */
+    this.mediaSession = new MediaSession({
+      play: () => this.resume(),
+      pause: () => this.wavesurfer.pause(),
+      stop: () => this.wavesurfer.stop(),
+      previous: () => this.previous(),
+      next: () => this.next(),
+      seekTo: (seconds) => this.seekTo(seconds),
+      seekBy: (seconds) => this.seekBy(seconds),
+    });
     this.#bindWavesurferEvents();
 
     // Browsers create an AudioContext "suspended" until the user interacts with
@@ -89,17 +105,11 @@ export class Player {
     document.addEventListener('keydown', resumeAudio);
 
     view.bindControls({
-      onPrevious: () => this.play(this.playlist.previous()),
-      onPlay: () => {
-        resumeAudio();
-        this.wavesurfer.play();
-      },
+      onPrevious: () => this.previous(),
+      onPlay: () => this.resume(),
       onPause: () => this.wavesurfer.playPause(),
       onStop: () => this.wavesurfer.stop(),
-      onNext: () => {
-        const index = this.playlist.next();
-        if (index !== null) this.play(index);
-      },
+      onNext: () => this.next(),
       onShuffle: () => view.setShuffle(this.playlist.toggleShuffle()),
       onRepeat: () => view.setRepeat(this.playlist.cycleRepeat()),
       onSelect: (index) => this.play(index),
@@ -170,6 +180,26 @@ export class Player {
     this.wavesurfer.playPause();
   }
 
+  /** Plays the current track if it is paused or stopped. */
+  resume() {
+    this.#resumeAudio();
+    this.wavesurfer.play();
+  }
+
+  /**
+   * Plays the track before the current one, or the one played before in
+   * shuffle mode.
+   */
+  previous() {
+    this.play(this.playlist.previous());
+  }
+
+  /** Plays the next track, or a random one in shuffle mode. */
+  next() {
+    const index = this.playlist.next();
+    if (index !== null) this.play(index);
+  }
+
   /**
    * Moves the playback position, within the bounds of the current track.
    * Does nothing until a track is loaded.
@@ -180,6 +210,17 @@ export class Player {
   seekBy(seconds) {
     if (!this.wavesurfer.isReady) return;
     this.wavesurfer.skip(seconds);
+  }
+
+  /**
+   * Jumps to a position in the current track. Does nothing until a track is
+   * loaded.
+   *
+   * @param {number} seconds The position, from the start of the track.
+   */
+  seekTo(seconds) {
+    if (!this.wavesurfer.isReady) return;
+    this.wavesurfer.setCurrentTime(Math.min(Math.max(seconds, 0), this.wavesurfer.getDuration()));
   }
 
   /**
@@ -292,6 +333,7 @@ export class Player {
     this.view.renderTrackList([], 0);
     this.wavesurfer.empty();
     clearInterval(this.timer);
+    this.mediaSession.clear();
     this.autoStart = true;
   }
 
@@ -367,14 +409,37 @@ export class Player {
     if (this.playlist.length === 0) {
       this.wavesurfer.empty();
       clearInterval(this.timer);
+      this.mediaSession.clear();
       this.view.showEmpty();
       this.autoStart = true;
     }
   }
 
-  /** Resumes the audio context if the browser started it suspended. */
+  /**
+   * Resumes the audio context if the browser started it suspended, and the
+   * media controls' silent loop, which waits for the same interaction.
+   */
   #resumeAudio() {
     if (this.#audioContext.state === 'suspended') this.#audioContext.resume();
+    if (this.wavesurfer?.isPlaying()) this.mediaSession.setPlaying(true);
+  }
+
+  /**
+   * Ends the track if it has played to the end while the page is hidden.
+   *
+   * wavesurfer.js notices the end of a track in a `requestAnimationFrame()`
+   * loop, which browsers stop in hidden pages: the next track would only
+   * start once the page is shown again. This repeats the loop's end check
+   * from the one-second timer, so the playlist goes on in the background,
+   * where the media keys can control it.
+   */
+  #finishInBackground() {
+    const { wavesurfer } = this;
+    if (!document.hidden || !wavesurfer.isPlaying()) return;
+    if (wavesurfer.getCurrentTime() < wavesurfer.getDuration()) return;
+    // What the WebAudio backend's own loop does at the end (`addOnAudioProcess()`).
+    wavesurfer.backend.setState('finished');
+    wavesurfer.backend.fireEvent('pause');
   }
 
   /**
@@ -398,9 +463,14 @@ export class Player {
 
       view.showTrack(track, wavesurfer.getDuration());
       view.setActiveTrack(playlist.current);
+      this.mediaSession.setTrack(track);
+      this.mediaSession.setPosition(0, wavesurfer.getDuration());
 
       clearInterval(this.timer);
-      this.timer = setInterval(() => view.setCurrentTime(wavesurfer.getCurrentTime()), 1000);
+      this.timer = setInterval(() => {
+        view.setCurrentTime(wavesurfer.getCurrentTime());
+        this.#finishInBackground();
+      }, 1000);
     });
 
     wavesurfer.on('finish', () => {
@@ -412,6 +482,17 @@ export class Player {
       }
     });
 
-    wavesurfer.on('seek', () => view.setCurrentTime(wavesurfer.getCurrentTime()));
+    wavesurfer.on('seek', () => {
+      view.setCurrentTime(wavesurfer.getCurrentTime());
+      this.mediaSession.setPosition(wavesurfer.getCurrentTime(), wavesurfer.getDuration());
+    });
+
+    // Keep the media controls in step, whatever started or paused the music.
+    const reportPlayback = () => {
+      this.mediaSession.setPlaying(wavesurfer.isPlaying());
+      this.mediaSession.setPosition(wavesurfer.getCurrentTime(), wavesurfer.getDuration());
+    };
+    wavesurfer.on('play', reportPlayback);
+    wavesurfer.on('pause', reportPlayback);
   }
 }
