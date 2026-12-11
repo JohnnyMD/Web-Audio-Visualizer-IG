@@ -18,6 +18,9 @@ npm-debug.log*
 .idea/
 *.sw?
 
+# Local music that may not be redistributed (drag it onto the page to test)
+local-audio/
+
 # Album art that Windows Media Player generates in music folders
 public/audio/AlbumArt*.jpg
 public/audio/Folder.jpg

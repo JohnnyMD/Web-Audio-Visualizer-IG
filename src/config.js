@@ -4,6 +4,8 @@
  * `settings.js` instead.
  */
 
+import { LOCAL_TRACKS } from 'virtual:local-audio';
+
 /** The main (invisible) sphere that carries the bars, the wave lines and the spiral spheres. */
 export const SPHERE = {
   radius: 100,
@@ -126,22 +128,33 @@ export const WAVESURFER = {
   responsive: true,
 };
 
-/** The URL of the default playlist folder, served from `public/audio/`. */
-export const AUDIO_DIR = `${import.meta.env.BASE_URL}audio/`;
+/**
+ * The audio files in the git-ignored `local-audio/` folder, in name order.
+ * Only the dev server fills it (see `vite.config.js`); elsewhere it is empty.
+ */
+const useLocalAudio = LOCAL_TRACKS.length > 0;
 
-/** The default playlist: MP3 files in `public/audio/`, loaded in this order. */
-export const DEFAULT_TRACKS = [
-  'Aloe Blacc - I Need a Dollar.mp3',
-  'Elvis Presley - Heartbreak Hotel.mp3',
-  "Gun N' Roses - Sweet Child O' Mine.mp3",
-  'Jeff Buckley - Hallelujah.mp3',
-  'Jhon Lennon - Imagine.mp3',
-  'Michael Jackson - Billie Jean.mp3',
-  'Pink Floyd - Another brick in the wall.mp3',
-  'Queen - Under Pressure.mp3',
-  'R.E.M. - Losing My Religion.mp3',
-  'Radiohead - Creep.mp3',
-  'The Animals - The House of the Rising Sun.mp3',
-  'The Eagles - Hotel California.mp3',
-  'The Police - Every Breath You Take.mp3',
+/**
+ * The URL of the default playlist folder: `public/audio/`, or `local-audio/`
+ * on the dev server when it holds audio files.
+ */
+export const AUDIO_DIR = `${import.meta.env.BASE_URL}${useLocalAudio ? 'local-audio' : 'audio'}/`;
+
+/**
+ * The deployed playlist: MP3 files in `public/audio/`, loaded in this order.
+ * Each one needs a row in `public/audio/CREDITS.md`.
+ */
+const PUBLIC_TRACKS = [
+  'Punk Rock Opera - The Road.mp3',
+  'JMHBM - 11 MPH.mp3',
+  'Broke For Free - Night Owl.mp3',
+  'HoliznaCC0 - House Of The Rising Sun.mp3',
+  'Ketsa - Sovereignty.mp3',
+  'Kevin MacLeod - Slow Burn.mp3',
+  'The Kyoto Connection - Hachiko (The Faithtful Dog).mp3',
+  'Ketsa - Crackle and Pop.mp3',
+  'Jason Shaw - RUNNING WATERS.mp3',
 ];
+
+/** The default playlist: the local tracks if there are any, else the deployed ones. */
+export const DEFAULT_TRACKS = useLocalAudio ? LOCAL_TRACKS : PUBLIC_TRACKS;
