@@ -62,6 +62,8 @@ export class PlayerView {
     this.totalTime = $('#total');
     this.dropZone = $('#drop-zone');
     this.notice = $('#notice');
+    /** The button that brings back the default playlist. */
+    this.resetPlaylist = $('#reset-playlist');
     /** The timer that hides the notice. */
     this.noticeTimer = 0;
     this.buttons = {
@@ -107,6 +109,8 @@ export class PlayerView {
    *     of a clicked track.
    * @param {function(number): void} handlers.onRemove Called with the index
    *     of a track whose remove button was clicked.
+   * @param {function(): void} handlers.onReset Called by the Default
+   *     playlist button.
    */
   bindControls(handlers) {
     const { buttons } = this;
@@ -117,6 +121,7 @@ export class PlayerView {
     buttons.next.addEventListener('click', handlers.onNext);
     buttons.shuffle.addEventListener('click', handlers.onShuffle);
     buttons.repeat.addEventListener('click', handlers.onRepeat);
+    this.resetPlaylist.addEventListener('click', handlers.onReset);
 
     this.list.addEventListener('click', (event) => {
       const item = event.target.closest('.track');
@@ -318,6 +323,16 @@ export class PlayerView {
   /** Hides the Fullscreen button, for browsers that have no fullscreen. */
   hideFullscreenButton() {
     this.buttons.fullscreen.hidden = true;
+  }
+
+  /**
+   * Shows the Default playlist button while the playlist holds the user's
+   * music, and hides it with the default playlist.
+   *
+   * @param {boolean} visible Whether to show the button.
+   */
+  setResetVisible(visible) {
+    this.resetPlaylist.hidden = !visible;
   }
 
   /**

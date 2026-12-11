@@ -208,17 +208,24 @@ export function readTrack(file) {
  * @param {!Array<string>} fileNames The file names, in playlist order, in
  *     any supported format.
  * @param {function(!Track): void} onTrack Called with each track, in order.
- * @return {!Promise<void>} Resolves once every file has been tried.
+ * @param {!AbortSignal=} signal Stops the loading: no track is reported
+ *     after it aborts.
+ * @return {!Promise<void>} Resolves once every file has been tried, or
+ *     the loading was stopped.
  */
-export async function loadDefaultTracks(baseUrl, fileNames, onTrack) {
+export async function loadDefaultTracks(baseUrl, fileNames, onTrack, signal) {
   for (const name of fileNames) {
+    if (signal?.aborted) return;
     try {
-      const response = await fetch(baseUrl + encodeURIComponent(name));
+      const response = await fetch(baseUrl + encodeURIComponent(name), { signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const type = audioFormatOf({ name, type: '' }) ?? '';
       const file = new File([await response.blob()], name, { type });
-      onTrack(await readTrack(file));
+      const track = await readTrack(file);
+      if (signal?.aborted) return;
+      onTrack(track);
     } catch (error) {
+      if (signal?.aborted) return;
       console.warn(`Could not load "${name}":`, error);
     }
   }

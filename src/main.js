@@ -121,5 +121,5 @@ function start(audioContext) {
     },
   });
 
-  player.loadDefaultPlaylist(DEFAULT_TRACKS);
+  player.loadPlaylist(DEFAULT_TRACKS);
 }

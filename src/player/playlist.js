@@ -93,6 +93,15 @@ export class Playlist {
   }
 
   /**
+   * Removes every track. The shuffle and repeat modes stay as they are.
+   */
+  clear() {
+    this.tracks = [];
+    this.current = 0;
+    this.history = [];
+  }
+
+  /**
    * Makes the track at `index` the current one and records it in the
    * history.
    *

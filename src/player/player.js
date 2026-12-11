@@ -3,9 +3,11 @@
  */
 
 import WaveSurfer from 'wavesurfer.js';
+import defaultPicture from '../assets/song-icon.png';
 import { AUDIO_DIR, WAVESURFER } from '../config.js';
 import { Playlist } from './playlist.js';
 import { loadDefaultTracks, readDroppedTracks } from './track-loader.js';
+import { TrackStore, trackFromRecord } from './track-store.js';
 
 /** @typedef {import('./player-view.js').PlayerView} PlayerView */
 /** @typedef {import('./track-loader.js').Track} Track */
@@ -13,10 +15,40 @@ import { loadDefaultTracks, readDroppedTracks } from './track-loader.js';
 /**
  * The music player: connects the playlist state, the wavesurfer.js playback
  * engine and the player view.
+ *
+ * The playlist holds either the default playlist or the user's own music.
+ * The first drop replaces the default playlist, and the dropped tracks are
+ * saved so they come back on the next visit instead of the default playlist.
  */
 export class Player {
   /** @type {!AudioContext} */
   #audioContext;
+  /**
+   * The saved tracks, or null where the browser can't save them.
+   * @type {?TrackStore}
+   */
+  #store = null;
+  /** Whether the playlist holds the user's music, not the default playlist. */
+  #userMode = false;
+  /**
+   * The file names of the default playlist, to load it again on reset.
+   * @type {!Array<string>}
+   */
+  #defaultFileNames = [];
+  /**
+   * Stops the downloads of the default playlist.
+   * @type {?AbortController}
+   */
+  #defaultsAbort = null;
+  /** Resolves once the saved tracks are restored or the defaults started. */
+  #started = Promise.resolve();
+  /** Whether the user was told that their music couldn't be saved. */
+  #saveWarned = false;
+  /**
+   * The store key of each saved track, as a promise.
+   * @type {!WeakMap<!Track, !Promise<number>>}
+   */
+  #savedIds = new WeakMap();
 
   /**
    * @param {!Object} deps The player's dependencies.
@@ -72,11 +104,12 @@ export class Player {
       onRepeat: () => view.setRepeat(this.playlist.cycleRepeat()),
       onSelect: (index) => this.play(index),
       onRemove: (index) => this.remove(index),
+      onReset: () => this.resetToDefaults(),
     });
     view.bindDropZone((dataTransfer) =>
       readDroppedTracks(
         dataTransfer,
-        (track) => this.add(track),
+        (track) => this.#addDropped(track),
         (file) => this.#reportUnplayable(file),
       ),
     );
@@ -150,13 +183,127 @@ export class Player {
   }
 
   /**
-   * Downloads the default playlist from `AUDIO_DIR` and adds its tracks in
-   * order.
+   * Fills the playlist on startup: with the user's saved tracks if there are
+   * any, otherwise with the default playlist from `AUDIO_DIR`.
    *
-   * @param {!Array<string>} fileNames The MP3 file names, in playlist order.
+   * @param {!Array<string>} fileNames The file names of the default
+   *     playlist, in playlist order.
+   * @return {!Promise<void>} Resolves once the saved tracks are restored or
+   *     the default playlist has started downloading.
    */
-  loadDefaultPlaylist(fileNames) {
-    loadDefaultTracks(AUDIO_DIR, fileNames, (track) => this.add(track));
+  loadPlaylist(fileNames) {
+    this.#defaultFileNames = fileNames;
+    this.#started = this.#restore();
+    return this.#started;
+  }
+
+  /**
+   * Replaces the user's music with the default playlist, and forgets the
+   * saved tracks.
+   */
+  async resetToDefaults() {
+    if (!this.#userMode) return;
+    this.#setUserMode(false);
+    this.#clear();
+    this.view.showEmpty();
+    this.#loadDefaults();
+    try {
+      // Runs after any save still pending: IndexedDB orders the transactions.
+      await this.#store?.clear();
+    } catch (error) {
+      console.warn('Could not delete the saved tracks:', error);
+    }
+  }
+
+  /** Restores the saved tracks, or loads the default playlist if none. */
+  async #restore() {
+    this.#store = await TrackStore.open();
+    let records = [];
+    try {
+      records = (await this.#store?.getAll()) ?? [];
+    } catch (error) {
+      console.warn('Could not read the saved tracks:', error);
+    }
+    if (!records.length) {
+      this.#loadDefaults();
+      return;
+    }
+    this.#setUserMode(true);
+    for (const record of records) {
+      const track = trackFromRecord(record, defaultPicture);
+      this.#savedIds.set(track, Promise.resolve(record.id));
+      this.add(track);
+    }
+  }
+
+  /** Starts downloading the default playlist, in a way that can be stopped. */
+  #loadDefaults() {
+    this.#defaultsAbort = new AbortController();
+    loadDefaultTracks(
+      AUDIO_DIR,
+      this.#defaultFileNames,
+      (track) => this.add(track),
+      this.#defaultsAbort.signal,
+    );
+  }
+
+  /**
+   * Adds a dropped track and saves it. The first one replaces the default
+   * playlist.
+   *
+   * @param {!Track} track The dropped track.
+   */
+  async #addDropped(track) {
+    // Saved tracks being restored come first.
+    await this.#started;
+    if (!this.#userMode) {
+      this.#clear();
+      this.#setUserMode(true);
+    }
+    this.add(track);
+    this.#save(track);
+  }
+
+  /**
+   * Saves a dropped track. Tells the user once if the browser can't keep it.
+   *
+   * @param {!Track} track The track.
+   */
+  #save(track) {
+    const id = this.#store ? this.#store.add(track) : Promise.reject(new Error('No IndexedDB'));
+    this.#savedIds.set(track, id);
+    id.catch((error) => {
+      console.warn(`Could not save "${track.title}":`, error);
+      if (this.#saveWarned) return;
+      this.#saveWarned = true;
+      this.view.showNotice(
+        "Your music couldn't be saved in this browser, so it won't be here on your next visit.",
+      );
+    });
+  }
+
+  /**
+   * Empties the playlist and stops the default playlist's downloads. The
+   * next added track plays at once.
+   */
+  #clear() {
+    this.#defaultsAbort?.abort();
+    this.playlist.clear();
+    this.view.renderTrackList([], 0);
+    this.wavesurfer.empty();
+    clearInterval(this.timer);
+    this.autoStart = true;
+  }
+
+  /**
+   * Switches between the user's music and the default playlist, and shows
+   * the reset button with the user's music.
+   *
+   * @param {boolean} userMode Whether the playlist holds the user's music.
+   */
+  #setUserMode(userMode) {
+    this.#userMode = userMode;
+    this.view.setResetVisible(userMode);
   }
 
   /**
@@ -195,12 +342,21 @@ export class Player {
    *
    * Removing the current track plays the one that takes its place. Removing
    * the last one empties the player, and the next added track plays at once.
+   * A saved track is deleted from the store too.
    *
    * @param {number} index The index of the track to remove.
    */
   remove(index) {
     const result = this.playlist.remove(index);
     if (!result) return;
+
+    this.#savedIds
+      .get(result.removed)
+      ?.then(
+        (id) => this.#store?.delete(id),
+        () => {}, // Never saved.
+      )
+      .catch((error) => console.warn('Could not delete the saved track:', error));
 
     this.view.renderTrackList(this.playlist.tracks, this.playlist.current);
 

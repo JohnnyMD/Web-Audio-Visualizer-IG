@@ -26,6 +26,20 @@ describe('Playlist', () => {
     expect(playlist.current).toBe(2);
   });
 
+  it('clear() removes every track and keeps the modes', () => {
+    const playlist = playlistOf(3);
+    playlist.select(2);
+    playlist.toggleShuffle();
+    playlist.cycleRepeat();
+    playlist.clear();
+    expect(playlist.length).toBe(0);
+    expect(playlist.current).toBe(0);
+    expect(playlist.history).toEqual([]);
+    expect(playlist.currentTrack).toBeUndefined();
+    expect(playlist.shuffle).toBe(true);
+    expect(playlist.repeat).toBe(RepeatMode.ALL);
+  });
+
   describe('next()', () => {
     it('advances and wraps around', () => {
       const playlist = playlistOf(3);
