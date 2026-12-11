@@ -132,6 +132,8 @@ Rendering, audio playback and the DOM have no automated tests. After changing th
 
 [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs `npm ci`, lint, the format check, the tests and the build on pull requests, on pushes to `master` and on manual runs. Pushes to `master` then publish `dist/` to GitHub Pages.
 
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) versions every pull request merged into `master`: it bumps `version` in `package.json` and `package-lock.json`, commits that as `chore(release): vX.Y.Z (#PR)` and pushes a matching annotated `vX.Y.Z` tag. The bump comes from the PR title, read as a Conventional Commit (a leading `[#12]` or `#12` is fine): `type!:` or `BREAKING CHANGE` → major, `feat` → minor, anything else → patch. A `major`, `minor` or `patch` label overrides that, and a `skip-release` label skips versioning. Pushes made with `GITHUB_TOKEN` don't start other workflows, so the release commit doesn't rerun CI or redeploy. The workflow pushes straight to `master`: if branch protection or a ruleset is added later, let GitHub Actions bypass it.
+
 One-time setup: in the repository's *Settings → Pages → Build and deployment*, set *Source* to *GitHub Actions*.
 
 Vite builds with `base: './'`, so the site works from any sub-path, such as GitHub Pages' `/Web-Audio-Visualizer-IG/`. Prettier skips Markdown files and `public/` (see `.prettierignore`).

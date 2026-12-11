@@ -1,0 +1,61 @@
+name: Version / Tag
+
+# Bump the version in package.json and push a matching vX.Y.Z tag whenever a PR is merged into master.
+# The bump follows the PR title (Conventional Commits, an "[#12]" or "#12" issue prefix is allowed):
+#   type!: … or "BREAKING CHANGE" → major, feat: … → minor, anything else → patch.
+# Labels override it: "major", "minor" or "patch" pick the bump, "skip-release" skips it.
+# Pushes made with GITHUB_TOKEN don't trigger other workflows, so the bump commit doesn't rerun CI / Deploy.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [master]
+
+permissions:
+  contents: write
+
+# Merges close together are versioned one after the other, never in parallel.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.event.pull_request.merged && !contains(github.event.pull_request.labels.*.name, 'skip-release')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Pick the bump
+        id: bump
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          bump=patch
+          type_re='^[[:space:]]*(\[?#[0-9]+(,[[:space:]]*#[0-9]+)*\]?[[:space:]]*)*([a-z]+)(\([^)]*\))?(!?):'
+          if [[ "$TITLE" =~ $type_re ]]; then
+            [[ "${BASH_REMATCH[3]}" == feat ]] && bump=minor
+            [[ "${BASH_REMATCH[5]}" == '!' ]] && bump=major
+          fi
+          [[ "$TITLE" == *"BREAKING CHANGE"* ]] && bump=major
+          for label in major minor patch; do
+            [[ " $LABELS " == *" $label "* ]] && bump=$label && break
+          done
+          echo "Bump: $bump"
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+
+      - name: Bump the version, commit and tag
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          version=$(npm version "${{ steps.bump.outputs.bump }}" --no-git-tag-version)
+          git commit -am "chore(release): $version (#$PR_NUMBER)"
+          git tag -a "$version" -m "$version"
+          git push origin master "$version"
+          echo "Released $version" >> "$GITHUB_STEP_SUMMARY"
