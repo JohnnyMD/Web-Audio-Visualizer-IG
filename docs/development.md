@@ -39,7 +39,8 @@ src/input/                         keyboard shortcuts
 src/utils/                         random values, time formatting, a pausable clock, the Fullscreen API
 src/vendor/legacy-globals.js       the only access point to the vendored ID3 reader
 src/styles/, src/assets/           CSS and images
-public/audio/                      default playlist (served as-is)
+public/audio/                      default playlist (served as-is) and its CREDITS.md
+local-audio/                       your own music, the dev server's default playlist (ignored by git, not deployed)
 public/vendor/                     the ID3 reader (classic script)
 docs/                              this guide, the user guide, technical details, the 2019 report
 ```
@@ -92,7 +93,7 @@ To add a control:
 
 The Fullscreen button belongs to the player bar but not to the player: `src/main.js` wires it, and the `F` shortcut, to `src/utils/fullscreen.js`. It puts the whole page (`document.documentElement`) in fullscreen, so the control panel and the FPS meter, which live directly in `<body>`, stay visible, and the canvas follows through the window `resize` event. It stays enabled while the player is disabled, and is hidden where the browser has no fullscreen.
 
-To change the default playlist, put the audio files in `public/audio/` and list their names in `DEFAULT_TRACKS` in `src/config.js`. They load in that order.
+To change the default playlist, put the audio files directly in `public/audio/` (the loader doesn't read subfolders), list their names in `DEFAULT_TRACKS` in `src/config.js`, and add a row for each to `public/audio/CREDITS.md` with the artist, licence and source. They load in that order. Everything in `public/` is deployed, so only add music you may redistribute: CC0, CC BY or CC BY-SA. Music you only want to test with locally goes in `local-audio/`, which git ignores. When it holds audio files (MP3, WAV, FLAC, M4A, AAC, OGG, Opus), `npm run dev` plays them as the default playlist instead, in name order: the `local-audio` plugin in `vite.config.js` lists them as `virtual:local-audio`, and `src/config.js` picks that list. The build, `npm run preview`, the deployed site and the tests always use `public/audio/`; to hear that playlist in the dev server, empty or rename `local-audio/`.
 
 ### Vendored script
 

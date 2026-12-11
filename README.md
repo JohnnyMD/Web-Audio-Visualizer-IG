@@ -40,4 +40,4 @@ Tests, linting, the production build and deployment are covered in the [developm
 
 ## License
 
-The code is released under the [MIT License](LICENSE). The music in `public/audio/` belongs to its artists and isn't covered by it.
+The code is released under the [MIT License](LICENSE). The music in `public/audio/` isn't covered by it: the tracks come from the [Free Music Archive](https://freemusicarchive.org) under Creative Commons licences (CC BY, CC BY-SA and CC0). Artists, licences and sources are listed in [`public/audio/CREDITS.md`](public/audio/CREDITS.md).
