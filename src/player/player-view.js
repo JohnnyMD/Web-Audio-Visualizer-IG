@@ -72,6 +72,7 @@ export class PlayerView {
       next: $('#next-button'),
       shuffle: $('#shuffle-button'),
       repeat: $('#repeat-button'),
+      fullscreen: $('#fullscreen-button'),
     };
 
     // Clicking the empty area around the visualization closes the playlist.
@@ -300,6 +301,26 @@ export class PlayerView {
   }
 
   /**
+   * Updates the Fullscreen button: an expand icon to enter fullscreen, a
+   * compress icon to leave it.
+   *
+   * @param {boolean} active Whether the page is fullscreen.
+   */
+  setFullscreen(active) {
+    const button = this.buttons.fullscreen;
+    const icon = button.querySelector('i');
+    icon.classList.toggle('fa-expand', !active);
+    icon.classList.toggle('fa-compress', active);
+    button.title = active ? 'Exit Fullscreen' : 'Fullscreen';
+    button.setAttribute('aria-pressed', String(active));
+  }
+
+  /** Hides the Fullscreen button, for browsers that have no fullscreen. */
+  hideFullscreenButton() {
+    this.buttons.fullscreen.hidden = true;
+  }
+
+  /**
    * Shows a short message over the scene for a few seconds. Screen readers
    * announce it.
    *
@@ -339,13 +360,16 @@ export class PlayerView {
 
   /**
    * Enables or disables the player bar. While disabled, the controls ignore
-   * clicks, look greyed out and the waveform strip is hidden.
+   * clicks, look greyed out and the waveform strip is hidden. The Fullscreen
+   * button, which doesn't need a track, stays enabled.
    *
    * @param {boolean} enabled Whether the player bar is enabled.
    */
   setEnabled(enabled) {
     this.container.classList.toggle('disabled', !enabled);
-    for (const button of Object.values(this.buttons)) button.disabled = !enabled;
+    for (const button of Object.values(this.buttons)) {
+      if (button !== this.buttons.fullscreen) button.disabled = !enabled;
+    }
     this.trackDetails.tabIndex = enabled ? 0 : -1;
     this.trackDetails.setAttribute('aria-disabled', String(!enabled));
   }
