@@ -17,6 +17,8 @@ It started as the 2019 final project of the Interactive Graphics course at La Sa
 - Fullscreen mode for the visualization and the player.
 - Keyboard shortcuts: `Space` plays or pauses, `←`/`→` seek, `P` shows or hides the playlist, `Esc` closes the panels, `1` picks a random wave color, `F` enters or leaves fullscreen. The player also works with the keyboard alone and with screen readers.
 
+![The player and the visualizer, with every control annotated: the performance meter, the control panel, the help icon, the waveform, the player buttons including Fullscreen, the track title and the keyboard shortcuts](src/assets/controls-help.png)
+
 ## Quick start
 
 Requires [Node.js](https://nodejs.org/) 24 (pinned in `.nvmrc`).
