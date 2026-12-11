@@ -15,6 +15,12 @@ import { bindKeyboardShortcuts } from './input/keyboard.js';
 import { Player } from './player/player.js';
 import { PlayerView } from './player/player-view.js';
 import { createSettings } from './settings.js';
+import {
+  isFullscreen,
+  isFullscreenSupported,
+  onFullscreenChange,
+  toggleFullscreen,
+} from './utils/fullscreen.js';
 import { randomHexColor } from './utils/random.js';
 import { Visualizer } from './visualizer/visualizer.js';
 
@@ -92,6 +98,15 @@ function start(audioContext) {
     },
   });
 
+  // The whole page goes fullscreen; the canvas follows the window size.
+  const canFullscreen = isFullscreenSupported();
+  if (canFullscreen) {
+    view.buttons.fullscreen.addEventListener('click', () => toggleFullscreen());
+    onFullscreenChange(() => view.setFullscreen(isFullscreen()));
+  } else {
+    view.hideFullscreenButton();
+  }
+
   bindKeyboardShortcuts({
     onEscape: () => {
       gui.close();
@@ -101,6 +116,9 @@ function start(audioContext) {
     onRandomWaveColor: randomWaveColor,
     onPlayPause: () => player.togglePlayback(),
     onSeek: (seconds) => player.seekBy(seconds),
+    onToggleFullscreen: () => {
+      if (canFullscreen) toggleFullscreen();
+    },
   });
 
   player.loadDefaultPlaylist(DEFAULT_TRACKS);

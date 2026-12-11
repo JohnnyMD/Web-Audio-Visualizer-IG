@@ -16,6 +16,7 @@ export const Shortcut = Object.freeze({
   PLAY_PAUSE: 'play-pause',
   SEEK_BACK: 'seek-back',
   SEEK_FORWARD: 'seek-forward',
+  TOGGLE_FULLSCREEN: 'toggle-fullscreen',
 });
 
 /** The shortcut of each key, as `KeyboardEvent.key` names it. */
@@ -27,6 +28,8 @@ const KEYS = {
   ' ': Shortcut.PLAY_PAUSE,
   ArrowLeft: Shortcut.SEEK_BACK,
   ArrowRight: Shortcut.SEEK_FORWARD,
+  f: Shortcut.TOGGLE_FULLSCREEN,
+  F: Shortcut.TOGGLE_FULLSCREEN,
 };
 
 /** The fields that take typed text, where every key belongs to the field. */
@@ -67,6 +70,8 @@ export function shortcutFor(event) {
  * - `1` gives the wave lines a random color.
  * - `Space` plays or pauses.
  * - `←` and `→` move the playback position by `SEEK_SECONDS`.
+ * - `F` enters or leaves fullscreen. (`Escape` also leaves it, but the
+ *   browser handles that itself.)
  *
  * See `shortcutFor()` for when keys are ignored.
  *
@@ -77,6 +82,7 @@ export function shortcutFor(event) {
  * @param {function(): void} handlers.onPlayPause Called for `Space`.
  * @param {function(number): void} handlers.onSeek Called for the arrow keys
  *     with the seconds to move: negative to go back.
+ * @param {function(): void} handlers.onToggleFullscreen Called for `F`.
  */
 export function bindKeyboardShortcuts({
   onEscape,
@@ -84,6 +90,7 @@ export function bindKeyboardShortcuts({
   onRandomWaveColor,
   onPlayPause,
   onSeek,
+  onToggleFullscreen,
 }) {
   document.addEventListener('keydown', (event) => {
     switch (shortcutFor(event)) {
@@ -108,6 +115,9 @@ export function bindKeyboardShortcuts({
       case Shortcut.SEEK_FORWARD:
         event.preventDefault();
         onSeek(SEEK_SECONDS);
+        break;
+      case Shortcut.TOGGLE_FULLSCREEN:
+        onToggleFullscreen();
         break;
     }
   });

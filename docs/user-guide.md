@@ -30,6 +30,7 @@ Dropped files load much faster than the default tracks, because they are read fr
 | Play, Pause, Stop | Pause also resumes (also the `Space` key). |
 | Shuffle | Plays the tracks in random order. |
 | Repeat | Cycles *Repeat Off* → *Repeat All* → *Repeat Current* (marked with a small 1). With repeat off, playback stops after the last track. |
+| Fullscreen | Shows the whole page, visualization and player, on the full screen; press it again or `Esc` to leave (also the `F` key). It works before any track has loaded. Browsers without fullscreen, such as Safari on iPhone, don't show it. |
 | Track title | Shows or hides the playlist (also the `P` key). |
 
 In the playlist, click a track to play it, or its `×` to remove it. Removing the track that is playing starts the next one.
@@ -90,6 +91,7 @@ The row at the top of the panel switches between presets, and saves the current 
 | `P` | Show or hide the playlist. |
 | `Esc` | Close the playlist and the control panel. |
 | `1` | Random wave line color. |
+| `F` | Enter or leave fullscreen. `Esc` also leaves it. |
 
 Shortcuts are ignored while you type in a text field, and when you hold `Ctrl`, `Alt` or `Cmd`, so browser shortcuts such as `Cmd+1` keep working.
 
