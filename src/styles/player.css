@@ -366,6 +366,34 @@ html {
   outline-offset: -2px;
 }
 
+/* Shown with the user's music, above the tracks. */
+#reset-playlist {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  position: absolute;
+  top: 12px;
+  left: 18px;
+  padding: 6px 10px;
+  color: #3d464a;
+}
+
+#reset-playlist[hidden] {
+  display: none;
+}
+
+#reset-playlist:hover {
+  color: #0b85a1;
+}
+
+#reset-playlist:focus-visible {
+  outline: 2px solid #0b85a1;
+  outline-offset: -2px;
+}
+
 /*---------------------------
 		Media queries
 ---------------------------*/
@@ -435,5 +463,9 @@ html {
   #list {
     bottom: 0;
     top: 175px;
+  }
+
+  #reset-playlist {
+    top: 132px;
   }
 }

@@ -145,15 +145,15 @@ export const AUDIO_DIR = `${import.meta.env.BASE_URL}${useLocalAudio ? 'local-au
  * Each one needs a row in `public/audio/CREDITS.md`.
  */
 const PUBLIC_TRACKS = [
-  'Punk Rock Opera - The Road.mp3',
-  'JMHBM - 11 MPH.mp3',
-  'Broke For Free - Night Owl.mp3',
-  'HoliznaCC0 - House Of The Rising Sun.mp3',
-  'Ketsa - Sovereignty.mp3',
-  'Kevin MacLeod - Slow Burn.mp3',
-  'The Kyoto Connection - Hachiko (The Faithtful Dog).mp3',
-  'Ketsa - Crackle and Pop.mp3',
-  'Jason Shaw - RUNNING WATERS.mp3',
+  'Broke For Free - Night Owl.mp3', // mellow electronic, steady beat: a gentle start
+  'JMHBM - 11 MPH.mp3', // energy rises
+  'Punk Rock Opera - The Road.mp3', // the loudest: peak early, while people are watching
+  'Ketsa - Sovereignty.mp3', // a groove after the peak
+  'HoliznaCC0 - House Of The Rising Sun.mp3', // the longest (5:06); by now it downloads in the background
+  'Ketsa - Crackle and Pop.mp3', // Ketsa again, split up so it doesn't repeat back to back
+  'Kevin MacLeod - Slow Burn.mp3', // blues: winding down
+  'The Kyoto Connection - Hachiko (The Faithtful Dog).mp3', // soft indie
+  'Jason Shaw - RUNNING WATERS.mp3', // acoustic: calm ending
 ];
 
 /** The default playlist: the local tracks if there are any, else the deployed ones. */
