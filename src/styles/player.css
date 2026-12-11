@@ -140,6 +140,12 @@ html {
   color: #758389;
 }
 
+/* Fullscreen doesn't need a track, so it works while the player is disabled. */
+#container.disabled #fullscreen-button {
+  pointer-events: auto;
+  color: inherit;
+}
+
 #shuffle-button,
 #repeat-button {
   line-height: 30px;

@@ -36,7 +36,7 @@ src/visualizer/                    renderer and loop, main sphere and bars, wave
 src/player/                        playlist state, track loading (formats, tags, drag & drop), DOM view, wavesurfer wiring
 src/gui/                           dat.GUI control panel and presets
 src/input/                         keyboard shortcuts
-src/utils/                         random values, time formatting, a pausable clock
+src/utils/                         random values, time formatting, a pausable clock, the Fullscreen API
 src/vendor/legacy-globals.js       the only access point to the vendored ID3 reader
 src/styles/, src/assets/           CSS and images
 public/audio/                      default playlist (served as-is)

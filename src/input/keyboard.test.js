@@ -38,6 +38,8 @@ describe('shortcutFor', () => {
     [' ', Shortcut.PLAY_PAUSE],
     ['ArrowLeft', Shortcut.SEEK_BACK],
     ['ArrowRight', Shortcut.SEEK_FORWARD],
+    ['f', Shortcut.TOGGLE_FULLSCREEN],
+    ['F', Shortcut.TOGGLE_FULLSCREEN],
   ])('maps %j to %s', (key, shortcut) => {
     expect(shortcutFor(press(key))).toBe(shortcut);
   });
