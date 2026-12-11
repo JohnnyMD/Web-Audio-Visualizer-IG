@@ -14,7 +14,8 @@ It started as the 2019 final project of the Interactive Graphics course at La Sa
 - Playlist with shuffle, repeat (all or one track) and a clickable waveform to seek.
 - Control panel to tune how the bars react, the colors, the lights and the bar shapes, with presets.
 - Free camera: drag to orbit, scroll or pinch to zoom.
-- Keyboard shortcuts: `Space` plays or pauses, `←`/`→` seek, `P` shows or hides the playlist, `Esc` closes the panels, `1` picks a random wave color. The player also works with the keyboard alone and with screen readers.
+- Fullscreen mode for the visualization and the player.
+- Keyboard shortcuts: `Space` plays or pauses, `←`/`→` seek, `P` shows or hides the playlist, `Esc` closes the panels, `1` picks a random wave color, `F` enters or leaves fullscreen. The player also works with the keyboard alone and with screen readers.
 
 ## Quick start
 
