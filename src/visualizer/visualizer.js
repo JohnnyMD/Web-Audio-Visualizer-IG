@@ -4,9 +4,9 @@
 
 import Stats from 'stats.js';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CAMERA, CONTROLS, FOG, NO_PARTICLE_SPACE } from '../config.js';
 import { PausableClock } from '../utils/pausable-clock.js';
+import { CenterZoomControls } from './center-zoom-controls.js';
 import { MainSphere } from './main-sphere.js';
 import { Particles } from './particles.js';
 import { SpiralSpheres } from './spiral-spheres.js';
@@ -66,9 +66,14 @@ export class Visualizer {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(FOG.color, FOG.density);
 
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls = new CenterZoomControls(
+      this.camera,
+      this.renderer.domElement,
+      CONTROLS.zoomOffset,
+    );
     this.controls.target.set(0, 0, 0);
     this.controls.enableZoom = true;
+    this.controls.minDistance = CONTROLS.minDistance;
     this.controls.maxDistance = NO_PARTICLE_SPACE;
     this.controls.zoomSpeed = CONTROLS.zoomSpeed;
     this.controls.autoRotate = false;

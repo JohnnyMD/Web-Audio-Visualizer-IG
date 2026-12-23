@@ -49,7 +49,7 @@ Use the mouse, the touchpad or a touchscreen:
 - scroll or pinch to zoom (try zooming in),
 - right-drag (or a two-finger drag) to pan.
 
-Zooming out stops at the edge of the particle-free space around the sphere. The `ZOOM-OUT switch ON/OFF` button in the control panel lifts that limit so you can see the scene from far away; press it again to bring the camera back.
+You can zoom all the way into the center of the sphere and look around from there. Zooming out stops at the edge of the particle-free space around the sphere. The `ZOOM-OUT switch ON/OFF` button in the control panel lifts that limit so you can see the scene from far away; press it again to bring the camera back.
 
 ## The control panel
 

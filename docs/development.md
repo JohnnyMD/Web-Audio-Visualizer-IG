@@ -120,6 +120,7 @@ The ID3 tag reader is a classic script in `public/vendor/`, not an npm package. 
 - the peak envelope and its frame-rate-independent decay (`src/audio/peaks.js`),
 - the playlist rules (`src/player/playlist.js`),
 - the bar placement, compared with the original 2019 algorithm on all 1,008 faces of the sphere, and the face order, compared with values recorded on three.js r107 (`src/visualizer/bar-layout.js`),
+- the zoom curve that lets the camera reach the center of the sphere (`src/visualizer/zoom-curve.js`),
 - which dropped files are accepted, and that the default playlist loads in order and stops when aborted (`src/player/track-loader.js`),
 - the saved track records (`src/player/track-store.js`; IndexedDB itself isn't available in Node),
 - the silent WAV loop and the position state for the media controls (`src/player/media-session.js`),
@@ -140,4 +141,4 @@ Vite builds with `base: './'`, so the site works from any sub-path, such as GitH
 
 ### Dependency updates
 
-[`.github/dependabot.yml`](../.github/dependabot.yml) opens weekly pull requests for npm packages and GitHub Actions; minor and patch updates of the dev tools come grouped in one PR. CI checks each one, but a three.js update also needs a look at the scene, since the r107 look depends on the settings listed under [Constraints](#constraints). wavesurfer.js major updates are ignored: v7 has no WebAudio backend.
+[`.github/dependabot.yml`](../.github/dependabot.yml) opens weekly pull requests for npm packages and GitHub Actions; minor and patch updates of the dev tools come grouped in one PR. CI checks each one, but a three.js update also needs a look at the scene, since the r107 look depends on the settings listed under [Constraints](#constraints), and `CenterZoomControls` (`src/visualizer/center-zoom-controls.js`) overrides two internal `OrbitControls` methods. wavesurfer.js major updates are ignored: v7 has no WebAudio backend.
