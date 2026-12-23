@@ -1,6 +1,6 @@
 {
   "name": "web-audio-visualizer-ig",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
   "description": "Three.js 3D audio visualizer integrated with a Web Audio API music player.",
   "license": "MIT",
