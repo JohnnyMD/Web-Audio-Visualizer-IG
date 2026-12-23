@@ -35,6 +35,18 @@ export const FOG = {
 /** The `OrbitControls` options. */
 export const CONTROLS = {
   zoomSpeed: 0.55,
+  /**
+   * The closest the camera gets to the target: practically the center, for
+   * the view from inside. Not 0, where the camera would have no direction
+   * to orbit along.
+   */
+  minDistance: 1,
+  /**
+   * How far behind the target each zoom step's scaling starts from (see
+   * `zoomedDistance()`). One sphere radius keeps steps near the center
+   * about as big as at the sphere's surface.
+   */
+  zoomOffset: SPHERE.radius,
 };
 
 /**
