@@ -22,7 +22,7 @@
     "dat.gui": "0.7.9",
     "font-awesome": "4.7.0",
     "stats.js": "0.17.0",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "wavesurfer.js": "6.6.4"
   },
   "devDependencies": {
